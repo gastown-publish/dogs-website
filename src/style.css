@@ -37,10 +37,15 @@ button.twb-launcher:is(:hover,:focus-visible){opacity:1!important}
 .stage picture,.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .stage img{object-fit:cover;object-position:calc(var(--ox)*100%) 12%}
 .stage picture img,.name{transition:opacity .3s}
-.wait .stage picture img,.wait:not(.open) .name{opacity:0}
+/* until the photograph is there: the same dog, out of focus (soft.css) */
+.stage picture{overflow:clip}
+.stage picture::before{content:"";position:absolute;inset:0;background:var(--sw) calc(var(--ox)*100%) 12%/cover no-repeat;filter:blur(1.1vw);transform:scale(1.05);visibility:hidden;transition:visibility 0s .4s}
+.wait .stage picture::before{visibility:visible;transition:none}
+.wait .stage picture img{opacity:0}
 .stage .glad{opacity:0;transition:opacity .28s}
 .glad-now .stage .glad{opacity:1}
 .flip .stage img,.flip .name,.flip .ink{transform:scaleX(-1)}
+.flip .stage picture::before{transform:scale(-1.05,1.05)}
 .stage canvas{z-index:2;opacity:0}
 .stage canvas.on{opacity:1}
 .name{position:absolute;inset:0;z-index:1;pointer-events:none;-webkit-mask:var(--mw) calc(var(--ox)*100%) 12%/cover no-repeat;mask:var(--mw) calc(var(--ox)*100%) 12%/cover no-repeat;font-size:min(calc((var(--edge) - var(--pad))*var(--k)/var(--em)),var(--max,calc(100svh - var(--base)*27.8)),38svh)}
@@ -161,7 +166,7 @@ fieldset+fieldset{margin-top:.67em}
 .long div{padding-bottom:.4em}
 :lang(th) .long h2{line-height:1.16}
 .faces{display:grid;grid-template-columns:repeat(6,1fr)}
-.faces a{position:relative;display:block;background:var(--ww);overflow:clip}
+.faces a{position:relative;display:block;background:var(--ww) var(--sf) 50%/cover no-repeat;overflow:clip}
 .faces img{width:100%;height:auto}
 .faces .glad{position:absolute;inset:0;opacity:0;transition:opacity .16s}
 .faces a:is(:hover,:focus-visible,:active) .glad{opacity:1}
@@ -186,7 +191,9 @@ details dt{font-weight:600}
   .walls{position:relative}
   .stage{position:relative;inset:auto;height:150vw}
   .stage img{object-position:50% 100%}
+  .stage picture::before{background:var(--st) 50% 100%/cover no-repeat;filter:blur(1.5vw)}
   .flip .stage img,.flip .name,.flip .ink{transform:none}
+  .flip .stage picture::before{transform:scale(1.05)}
   .name,.name.two{-webkit-mask:var(--mt) 50% 100%/cover no-repeat;mask:var(--mt) 50% 100%/cover no-repeat;font-size:min(calc((100vw - 2*var(--pad))/var(--em1)),31vw)}
   .both.glad-now .name{-webkit-mask-image:var(--nt);mask-image:var(--nt)}
   .ink,.flip .ink{padding:0 var(--pad);inset:calc(150vw*(var(--ear) + .024) - .785em) 0 auto;line-height:.84}
@@ -195,6 +202,7 @@ details dt{font-weight:600}
   .open{padding-top:32px}
   .open .stage{height:min(150vw,calc(100svh - 264px))}
   .open .stage img{object-position:50% 40%}
+  .open .stage picture::before{background-position:50% 40%}
   .open .name{-webkit-mask-position:50% 40%;mask-position:50% 40%}
   .open .ink{inset:auto;top:calc(150vw*(var(--ear) + .024) - .785em)}
   .head{font-size:min(calc((100vw - 2*var(--pad))/var(--emm)),21vw)}

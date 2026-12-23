@@ -85,7 +85,7 @@ ${row.map((q, i) => `<button type="button" class="body" data-dog="${q.d.id}" ari
 ${figure('arm')}</div></div></section>`
 
   const pick = '011', [take, leave, why] = FIT[pick], tk = byId[take], lv = byId[leave]
-  const match = `<section class="fit" id="fit" aria-labelledby="fit-h" style="${vars(tk)}">
+  const match = `<section class="fit" id="fit" data-dog="${take}" aria-labelledby="fit-h" style="${vars(tk)}">
 <div class="stage">${picture(tk)}<img class="glad" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" aria-hidden="true"></div>
 <form class="ask"><h2 id="fit-h">${t.who}</h2>
 ${t.q.map(([q, o], i) => `<fieldset><legend>${q}</legend>${o.map((l, j) => `<label><input type="radio" name="q${i}" value="${j}"${+pick[i] === j ? ' checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>`).join('\n')}</form>
@@ -93,7 +93,7 @@ ${t.q.map(([q, o], i) => `<fieldset><legend>${q}</legend>${o.map((l, j) => `<lab
 <div class="not"><img src="${D}${leave}-face-a.webp" width="480" height="576" alt="" loading="lazy"><div><h3>${t.leave(lv[L].name)}</h3><p>${t.not[why][leave]}</p></div></div></div></section>`
 
   const all = `<section class="all" id="all" aria-labelledby="all-h"><div class="long"><h2 id="all-h">${t.bond}</h2><div><p>${t.bondSub}</p><p>${t.bondTap}</p></div></div>
-<div class="faces">${DOGS.map((d) => `<a href="#${d.id}" aria-label="${d[L].name}" style="--ww:${P[d.id].tall.wall}"><img src="${D}${d.id}-face-a.webp" width="480" height="576" alt="" loading="lazy" decoding="async"><img class="glad" src="${D}${d.id}-face-b.webp" width="480" height="576" alt="" loading="lazy" decoding="async"></a>`).join('')}</div></section>
+<div class="faces">${DOGS.map((d) => `<a href="#${d.id}" data-dog="${d.id}" aria-label="${d[L].name}" style="--ww:${P[d.id].tall.wall}"><img src="${D}${d.id}-face-a.webp" width="480" height="576" alt="" loading="lazy" decoding="async"><img class="glad" src="${D}${d.id}-face-b.webp" width="480" height="576" alt="" loading="lazy" decoding="async"></a>`).join('')}</div></section>
 <footer><p>${t.foot}</p><details><summary>${t.src}</summary><p>${t.srcIntro}</p><dl>${SOURCES[L].map(([h, p, links]) => `<div><dt>${h}</dt><dd>${p}${links.length ? ' ' + links.map(([l, u]) => `<a href="${u}">${l}</a>`).join(', ') : ''}</dd></div>`).join('')}</dl></details>
 <p class="end"><a href="${L === 'en' ? 'th/' : '../'}" lang="${t.other}" class="swap">${t.otherName}</a></p></footer>`
 
@@ -127,5 +127,6 @@ ${all}</main>
 }
 fs.mkdirSync('site/th', { recursive: true })
 fs.writeFileSync('site/index.html', page('en')); fs.writeFileSync('site/th/index.html', page('th'))
-for (const f of ['style.css', 'app.js', 'nose.svg']) fs.copyFileSync('src/' + f, 'site/assets/' + f)
+for (const f of ['app.js', 'nose.svg']) fs.copyFileSync('src/' + f, 'site/assets/' + f)
+fs.writeFileSync('site/assets/style.css', fs.readFileSync('src/style.css', 'utf8') + fs.readFileSync('src/soft.css', 'utf8'))
 console.log('built', fs.statSync('site/index.html').size, fs.statSync('site/th/index.html').size)

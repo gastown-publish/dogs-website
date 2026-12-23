@@ -55,6 +55,8 @@ void main(){
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 const pictures = new Map()
 const picture = (url) => pictures.get(url) || pictures.set(url, new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = () => { pictures.delete(url); no(new Error(url)) }; i.src = url })).get(url)
+// the calm photograph in the size that the page itself takes
+const calm = (id, f = fmt()) => `${D.base}${id}-${f}-a${f === 'tall' && innerWidth <= 360 ? '-720' : ''}.webp`
 
 class Wall {
   constructor() {
@@ -74,10 +76,13 @@ class Wall {
     this.dog = dog; this.ready = false; this.canvas.classList.remove('on'); const f = fmt(), key = (this.key = dog.id + f + Math.random()), base = D.base + dog.id + '-' + f
     dog.stage.insertBefore(this.canvas, $('.hold', dog.stage))
     try {
-      const [a, m, b] = await Promise.all([picture(dog.img.currentSrc || base + '-a.webp'), picture(base + '-m.webp'), picture(base + '-b.webp'), document.fonts.load('600 80px Mitr', dog.el.innerText.slice(0, 9))])
+      // the photograph first, then the two files that make it move
+      dog.img.loading = 'eager'; const a = await picture(calm(dog.id, f)); if (this.key !== key) return
+      const [m, b] = await Promise.all([picture(base + '-m.webp'), picture(base + '-b.webp'), document.fonts.load('600 80px Mitr', dog.el.innerText.slice(0, 9))])
       if (this.key !== key) return
       this.put(0, a); this.put(1, b); this.put(2, m); this.f = D.dogs[dog.id][f]; this.hb = [1.5 / m.naturalWidth, 3 / m.naturalHeight]
       this.size(); this.ready = true; this.draw(); this.canvas.classList.add('on')
+      const next = scrollY > 0 && dogs[dogs.indexOf(dog) + 1]; if (next) for (const k of 'mb') picture(`${D.base}${next.id}-${f}-${k}.webp`).catch(() => {})
     } catch (e) { if (this.key === key) this.dog = null }
   }
   size() {
@@ -159,7 +164,8 @@ let walls = null
 try { if (!quiet.matches) walls = [new Wall(), new Wall()] } catch { walls = null }
 const dogs = $$('.dog').map((el) => new Dog(el)), painter = (d) => walls?.find((w) => w.dog === d && w.ready)
 
-for (const d of dogs) if (!d.img.complete || !d.img.naturalWidth) { d.el.classList.add('wait'); for (const n of ['load', 'error']) d.img.addEventListener(n, () => d.el.classList.remove('wait'), { once: true }) }
+const here = (i) => i.complete && i.naturalWidth
+for (const d of dogs) if (!here(d.img)) { d.el.classList.add('wait'); d.img.addEventListener('load', () => { d.el.classList.remove('wait'); look() }, { once: true }) }
 
 let frame = 0, last = 0
 function wake() { if (!frame) frame = requestAnimationFrame(tick) }
@@ -190,7 +196,8 @@ function place() {
   const o = dogs[0], down = phone.matches ? 0 : clamp(scrollY / (vh * .62), 0, 1)
   if (o.wipe !== down) { o.wipe = down; o.el.classList.toggle('told', down > .5); wake() }
   dogs.forEach((d, i) => { const r = tops[i], next = tops[i + 1]?.top ?? Infinity, a = Math.max(0, r.top), b = Math.min(vh, r.bottom, phone.matches ? Infinity : next); if (b - a > vh * .04) seen.push([b - a, d]); if (phone.matches) d.ty = clamp((r.top - vh * .1) / vh, -1, 1) * .8 })
-  const low = dogs.indexOf(seen.at(-1)?.[1]); for (const d of dogs.slice(low + 1, low + 3)) d.img.loading = 'eager'
+  // the wall in view first, then the ones that come next
+  const low = seen.at(-1)?.[1]; if (low && here(low.img)) for (const d of dogs.slice(dogs.indexOf(low) + 1).slice(0, scrollY > 0 ? 3 : 2)) d.img.loading = 'eager'
   if (!walls) { for (const [, d] of seen) d.plain(); return } // ready before the hand comes
   seen.sort((a, b) => b[0] - a[0]); const want = seen.slice(0, walls.length).map((s) => s[1])
   for (const d of want) if (!walls.some((w) => w.dog === d)) walls.find((w) => !want.includes(w.dog))?.show(d)
@@ -261,14 +268,18 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
 {
   const s = $('#fit'), form = $('form', s), img = $('picture img', s), src = $$('source', s), glad = $('.stage .glad', s), ans = $('.answer', s); let turnNo = 0
   form.addEventListener('submit', (e) => e.preventDefault())
+  if (!here(img)) { s.classList.add('wait'); img.addEventListener('load', () => { if (!turnNo) s.classList.remove('wait') }, { once: true }) }
   const smile = (id, n) => picture(`${D.base}${id}-${fmt()}-b.webp`).then((i) => { if (n !== turnNo) return; glad.src = i.src; requestAnimationFrame(() => s.classList.add('glad-now')) }).catch(() => {})
   form.addEventListener('change', async () => {
     const key = [0, 1, 2].map((i) => new FormData(form).get('q' + i)).join(''), [take, leave, why] = D.fit[key], a = D.dogs[take], b = D.dogs[leave], n = ++turnNo
     s.classList.remove('glad-now')
     $('.take', ans).textContent = say(D.say.take, { n: a.name }); $('.why', ans).textContent = D.t.why[take]; $('.not h3', ans).textContent = say(D.say.leave, { n: b.name }); $('.not p', ans).textContent = D.t.not[why][leave]; $('.not img', ans).src = `${D.base}${leave}-face-a.webp`
     const f = $('.first-thing', ans), bal = key[0] === '0' && key[2] === '2'; f.hidden = !bal; if (bal) f.textContent = a.she ? D.t.balcony : D.t.balconyM
-    await picture(`${D.base}${take}-${fmt()}-a.webp`).catch(() => {}); if (n !== turnNo) return
-    src[0].srcset = `${D.base}${take}-tall-a-720.webp`; src[1].srcset = `${D.base}${take}-tall-a.webp`; img.src = `${D.base}${take}-wide-a.webp`; img.alt = a.alt; s.style.cssText = a.vars; setTimeout(() => smile(take, n), 420)
+    // the dog is there at once, out of focus, and sharp when its photograph has come
+    s.dataset.dog = take; s.style.cssText = a.vars; s.classList.add('wait')
+    await picture(calm(take)).catch(() => {}); if (n !== turnNo) return
+    src[0].srcset = `${D.base}${take}-tall-a-720.webp`; src[1].srcset = `${D.base}${take}-tall-a.webp`; img.src = `${D.base}${take}-wide-a.webp`; img.alt = a.alt
+    await img.decode().catch(() => {}); if (n !== turnNo) return; s.classList.remove('wait'); setTimeout(() => smile(take, n), 420)
   })
   new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); setTimeout(() => smile('moo-ping', turnNo), 700) } }, { threshold: .35 }).observe(s)
 }
