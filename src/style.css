@@ -293,6 +293,13 @@ details dt{font-weight:600}
   .long h2{font-size:clamp(42px,8.6vw,96px)}
   .faces{grid-template-columns:repeat(4,1fr)}
 }
+/* half a screen, nearly square: the English headline runs in one row over the whole width, so more of the dog fits below it */
+@media (min-aspect-ratio:17/20) and (max-aspect-ratio:1/1) and (min-width:600px){
+  .open:lang(en){--cut:min(max(0px,calc(123vw - var(--hs))),max(0px,calc(150vw*var(--ear) - 5.8vw - max(42px,5vw))))}
+  .head:lang(en){--tall:.65;--emm:10.86}
+  .head:lang(en) br{display:none}
+  .open .head:lang(en) .ink{inset:calc(var(--tip) - .745em) 0 auto}
+}
 @media (max-aspect-ratio:3/2) and (min-width:600px){
   .text{columns:2;column-gap:5vw;padding-top:26px}
   .text dl{break-before:column;margin-top:0}
@@ -331,9 +338,10 @@ details dt{font-weight:600}
   .not{grid-template-columns:4.2em 1fr;margin-top:.7em}
   .answer .not p{line-height:1.36}
 }
-/* a wide window that is too low for a full wall */
-@media (min-aspect-ratio:3001/2000) and (max-height:640px){
+/* a wide window that is too low or too narrow for a full wall with all its words */
+@media (min-aspect-ratio:3001/2000) and (max-height:640px),(min-aspect-ratio:3001/2000) and (max-width:1199px){
   .dog{position:relative;height:auto;min-height:100svh;padding-top:calc(56vw*.36)}
+  .dog .stage{bottom:auto;height:min(100%,max(100svh,56.28vw))}
   .text,.first{position:relative;bottom:auto;left:var(--pad);padding-bottom:24px}
   .flip .text{left:auto;right:auto;margin-left:auto;margin-right:var(--pad)}
   .name:not(.head){font-size:min(calc((var(--edge) - var(--pad))*var(--k)/var(--em1)),30svh,var(--max,99em))}
@@ -342,5 +350,28 @@ details dt{font-weight:600}
   .open .first{position:absolute;bottom:calc(100% - 96.2svh);padding:0}
   .walls{position:relative}
   .stay{position:absolute;top:36svh;height:0}
+}
+/* the narrow ones, such as a phone held sideways: his two lines beside him, the facts in one row under the photograph */
+@media (min-aspect-ratio:3001/2000) and (max-width:1199px){
+  .text,.flip .text{left:0;width:auto;margin:0;padding:0 var(--pad) 24px;--gap:2.6vw;pointer-events:none}
+  .text>*{pointer-events:auto}
+  .text::before{content:"";float:left;height:calc(max(100svh,56.28vw) - 56vw*.36)}
+  .text>p{width:min(25em,calc(var(--low) - var(--pad) - 26px))}
+  .flip .text>p{margin-left:auto}
+  .dog .line{font-size:min(1.32em,2.75vw)}
+  .act{padding:0 calc(var(--base)*1.2)}
+  .text dl{clear:both;grid-template-columns:repeat(4,1fr);gap:0 var(--gap);margin:0;padding-top:20px}
+  .text dl div{display:block}
+  .hairs{margin-left:calc(75% + var(--gap)*.75 - 4px);max-width:calc(25% - var(--gap)*.75)}
+  /* on the first wall the row of facts is there from the start, only the words beside him change */
+  .open .text{opacity:1;visibility:visible}
+  .open .text>p{transition:opacity .25s,visibility .25s}
+  .open:not(.told) .text>p{opacity:0;visibility:hidden}
+  /* and the line-up's small note stands under the answer, not beside it */
+  .queue .ask>p:not(.reach){grid-row:4;justify-self:start;max-width:none;margin:.5em 0 0;text-align:left}
+}
+/* a phone held sideways: a shorter sentence block leaves the height to the headline */
+@media (min-aspect-ratio:3001/2000) and (max-height:480px){
+  .first p{font-size:max(17px,min(1.45em,2.2vw));margin-bottom:.8em}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01s!important;animation:none!important}}
