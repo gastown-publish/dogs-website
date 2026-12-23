@@ -76,7 +76,8 @@ class Wall {
     this.tex = ['A', 'B', 'M', 'T'].map((n, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(this.u[n], i); return t })
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
     this.ink = document.createElement('canvas'); this.dog = null; this.ready = false
-    c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; c.classList.remove('on'); walls = null })
+    // a phone may take the graphics away from a page in the background: the photographs stand there at once, and the walls begin again, three times at most
+    c.addEventListener('webglcontextlost', () => { if (!walls?.includes(this)) return; for (const w of walls) { w.ready = false; w.canvas.remove() } walls = null; if (lost++ < 3) setTimeout(rise, 500) })
   }
   put(i, src) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src) }
   async show(dog) {
@@ -93,7 +94,7 @@ class Wall {
     } catch (e) { if (this.key === key) { this.dog = null; setTimeout(look, 3000) } } // a file did not come: try again
   }
   size() {
-    const r = this.dog.stage.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, phone.matches ? 2 : 1.5), c = this.canvas, w = Math.round(r.width * k), h = Math.round(r.height * k)
+    const r = this.dog.stage.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, phone.matches || innerWidth < 1000 ? 2 : 1.5), c = this.canvas, w = Math.round(r.width * k), h = Math.round(r.height * k)
     if (!w || !h) return
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
     this.gl.viewport(0, 0, w, h); this.cw = r.width; this.ch = r.height
@@ -167,8 +168,10 @@ addEventListener('pointerdown', (e) => { clearTimeout(handOff); hand = { x: e.cl
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.pointerType !== 'mouse') handOff = setTimeout(() => { hand = null; wake() }, 900) }, { passive: true })
 document.documentElement.addEventListener('pointerleave', () => { hand = null; wake() })
 
-let walls = null
-try { if (!quiet.matches) walls = [new Wall(), new Wall()] } catch { walls = null }
+let walls = null, lost = 0
+const paint = () => { try { if (!quiet.matches) walls = [new Wall(), new Wall()] } catch { walls = null } }
+const rise = () => { if (document.hidden) document.addEventListener('visibilitychange', rise, { once: true }); else { paint(); look() } }
+paint()
 const dogs = $$('.dog').map((el) => new Dog(el)), painter = (d) => walls?.find((w) => w.dog === d && w.ready)
 
 const here = (i) => i.complete && i.naturalWidth
@@ -196,10 +199,12 @@ const blink = () => { for (const w of walls || []) if (w.ready && w.dog && !w.do
 if (walls) setTimeout(blink, 2200)
 
 /* ---------- which walls are in view ---------- */
-let queued = 0
+const bar = $('meta[name=theme-color]'), grounds = [...dogs.map((d) => d.el), $('#line'), $('#fit'), $('#all')]; let queued = 0, tint = ''
 const look = () => { if (!queued) queued = requestAnimationFrame(place) }
 function place() {
   queued = 0; const vh = innerHeight, tops = dogs.map((d) => d.el.getBoundingClientRect()), seen = []
+  // the bars of the browser, and what a finger pulls into view above the page, take the colour of the wall at the top
+  const c = getComputedStyle(grounds.findLast((e) => e.getBoundingClientRect().top < 1) || grounds[0]).backgroundColor; if (c !== tint) bar.content = document.documentElement.style.backgroundColor = tint = c
   const o = dogs[0], down = stack.matches ? 0 : clamp(scrollY / (vh * .62), 0, 1)
   if (o.wipe !== down) { o.wipe = down; o.el.classList.toggle('told', down > .5); wake() }
   dogs.forEach((d, i) => { const r = tops[i], next = tops[i + 1]?.top ?? Infinity, a = Math.max(0, r.top), b = Math.min(vh, r.bottom, stack.matches ? Infinity : next); if (b - a > vh * .04) seen.push([b - a, d]); if (stack.matches) d.ty = clamp((r.top - vh * .1) / vh, -1, 1) * .8 })
@@ -288,7 +293,7 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     $('.take', ans).textContent = say(D.say.take, { n: a.name }); $('.why', ans).textContent = D.t.why[take]; $('.not h3', ans).textContent = say(D.say.leave, { n: b.name }); $('.not p', ans).textContent = D.t.not[why][leave]; $('.not img', ans).src = `${D.base}${leave}-face-a.webp`
     const f = $('.first-thing', ans), bal = key[0] === '0' && key[2] === '2'; f.hidden = !bal; if (bal) f.textContent = a.she ? D.t.balcony : D.t.balconyM
     // the dog is there at once, out of focus, and sharp when its photograph has come
-    s.dataset.dog = take; s.style.cssText = a.vars; s.classList.add('wait')
+    s.dataset.dog = take; s.style.cssText = a.vars; s.classList.add('wait'); look()
     await picture(calm(take)).catch(() => {}); if (n !== turnNo) return
     src[0].srcset = `${D.base}${take}-tall-a-720.webp`; src[1].srcset = `${D.base}${take}-tall-a.webp`; img.src = `${D.base}${take}-wide-a.webp`; img.alt = a.alt
     await img.decode().catch(() => {}); if (n !== turnNo) return

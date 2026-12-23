@@ -9,7 +9,7 @@ const TALL = '(max-aspect-ratio: 1/1), (max-aspect-ratio: 3/2) and (max-width: 9
 const fresh = (f) => `${f}?${createHash('md5').update(fs.readFileSync('site/assets/dogs/' + f)).digest('hex').slice(0, 6)}`
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 // Thai words that the browser's dictionary does not know or cuts in two. They stay whole at the end of a line, a number stays with its unit.
-const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว|ทาวน์เฮาส์|กลับ|บอก|ทุกวันนี้|ก่อนมีไร่นา|ก่อนมีเมือง|ก่อนมีตัวหนังสือ/g
+const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว|ทาวน์เฮาส์|กลับ|บอก|ทุกวันนี้|ก่อนมีไร่นา|ก่อนมีเมือง|ก่อนมีตัวหนังสือ|ไม่อย่างนั้น|สิบสองตัวนี้/g
 const letters = new Intl.Segmenter('th', { granularity: 'grapheme' }), keep = (s) => s.replace(WHOLE, (w) => '\u200b' + [...letters.segment(w)].map((x) => x.segment).join('\u2060') + '\u200b').replace(/(\d) (?=[ก-๙])/g, '$1\u00a0')
 const deep = (v) => (typeof v === 'string' ? keep(v) : Array.isArray(v) ? v.map(deep) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])))
 for (const k of ['q', 'why', 'not', 'balcony', 'balconyM', 'bondSub', 'bondTap', 'foot', 'srcIntro']) T.th[k] = deep(T.th[k])
@@ -23,8 +23,6 @@ const NAME = {
 // ox: which part of the wide picture stays when the window is narrower than the picture. k: how far the name goes behind the dog, the third number is for two words on one line.
 const LOOK = { 'moo-ping': [0, 1.3, 1.07], charlie: [.2, 1.38], max: [.2, 1.2], bella: [.2, 1.16], pangpang: [0, 1.2, 1.06], mek: [.1, 1.08], mochi: [0, 1.1], samli: [.2, 1.14], oliang: [0, 1.12], 'cha-yen': [0, 1.16, 1.16], lucky: [0, 1.16], tofu: [0, 1.2] }
 
-// Where the name of the chosen dog starts over its back, as a share of its length, between the head and the tail.
-const TAG = { 'moo-ping': .31, pangpang: .36, oliang: .36 }
 
 // Loose hairs, as many as the shedding level says. The same ones every time.
 function hairs(id, level) {
@@ -86,7 +84,7 @@ ${text(d)}
 <label class="tall"><span>${t.iam} <output>170</output> ${t.cm}</span><input type="range" min="90" max="200" value="170" step="1"></label>
 <p class="reach" aria-live="polite"></p></div>
 <div class="walk" tabindex="0" role="group" aria-label="${t.you}"><div class="row">${figure('body')}<span class="grip" aria-hidden="true"></span><span class="measure" aria-hidden="true"></span>
-${row.map((q, i) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm};--hx:${n1(q.w * q.b.head[0])};--he:${n1(q.h * (1 - q.b.ear))};--lv:${i % 2};--tx:${TAG[q.d.id] || .42}"><span class="tag" aria-hidden="true">${q.d[L].name}</span><img src="${D}${fresh(q.d.id + '-body.webp')}" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
+${row.map((q, i) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm};--hx:${n1(q.w * q.b.head[0])};--he:${n1(q.h * (1 - q.b.ear))};--lv:${i % 2}"><span class="tag" aria-hidden="true">${q.d[L].name}</span><img src="${D}${fresh(q.d.id + '-body.webp')}" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
 ${figure('arm')}</div></div></section>`
 
   const pick = '011', [take, leave, why] = FIT[pick], tk = byId[take], lv = byId[leave]
