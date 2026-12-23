@@ -105,8 +105,8 @@ class Wall {
       for (const i of $$('i', n)) { const b = i.getBoundingClientRect(); x.fillText(i.textContent, b.left - r.left, b.top - r.top + (b.height - up - down) / 2 + up) }
     }
     this.put(3, ink)
-    const pos = getComputedStyle(this.dog.img).objectPosition.split(' ').map((v) => parseFloat(v) / 100), S = Math.max(r.width / this.f.w, r.height / this.f.h), sx = r.width / (this.f.w * S), sy = r.height / (this.f.h * S)
-    this.fit = [sx, sy, (1 - sx) * pos[0], (1 - sy) * pos[1]]
+    const pos = getComputedStyle(this.dog.img).objectPosition.split(' '), S = Math.max(r.width / this.f.w, r.height / this.f.h), from = (v, full, seen) => v.endsWith('%') ? (1 - seen) * parseFloat(v) / 100 : -parseFloat(v) / full
+    const sx = r.width / (this.f.w * S), sy = r.height / (this.f.h * S); this.fit = [sx, sy, from(pos[0], this.f.w * S, sx), from(pos[1], this.f.h * S, sy)]
   }
   // where each eye would have to look to see the pointer. Close to the nose both turn inwards, as a dog's eyes do.
   aim(ease) {

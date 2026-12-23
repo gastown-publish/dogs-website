@@ -57,7 +57,7 @@ function page(L) {
   const first = DOGS[0], rest = DOGS.slice(1)
   const head = L === 'en' ? '<i>Beware</i> <br class="d"><i>of</i> <br class="m"><i>good</i> <br class="d"><i>dogs.</i>' : '<i>ระวัง</i><br class="d"><i>หมาดี</i>'
 
-  const dogs = `<section class="dog open" data-dog="${first.id}" style="${vars(first)};--emh:${L === 'en' ? 3.908 : 2.345};--emm:${L === 'en' ? 5.41 : 5.36}">
+  const dogs = `<section class="dog open" data-dog="${first.id}" style="${vars(first)};--emh:${L === 'en' ? 3.908 : 2.345};--emm:${L === 'en' ? 5.41 : 4.42}">
 <div class="stage">${picture(first, true)}<h1 class="name head"><span class="ink">${head}</span></h1>${name(first)}${hold(first)}</div>
 <div class="first"><p>${calm(t.sub)}</p><button class="act" type="button" data-hold>${t.hold}</button></div>
 ${text(first, `<p class="again" aria-hidden="true">${own(first[L].name)}</p>`)}
