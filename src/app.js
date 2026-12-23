@@ -29,14 +29,27 @@ void main(){
   for(int i=0;i<5;i++)q=x-(1.-s)*way(q,3.)-par*d;
   float k=smoothstep(.2,.8,s);
   vec3 c=mix(texture2D(A,eye(eye(p,E0,gaze.xy),E1,gaze.zw)).rgb,texture2D(B,q).rgb,k);
-  float m=mix(tile(p,vec2(0.)),tile(q,vec2(1.,0.)),k);
   vec2 t=texture2D(T,v).rg;
   float r=v.x+.012*sin(v.y*31.)+.007*sin(v.y*83.+2.),w=wipe*1.5;
-  float ink=t.r*smoothstep(w-.012,w+.012,r)*step(.0001,1.-wipe)+t.g*smoothstep(w-.38,w-.40,r);
-  // the light on the wall also falls on the paint; a few taps so that the grain of the photograph does not show in the letters
-  float g=0.;for(int i=0;i<8;i++){float a=float(i)*.785;g+=dot(texture2D(A,p+vec2(cos(a),sin(a)*1.7)*(.007+.004*mod(float(i),2.))).rgb,vec3(.3,.59,.11));}
-  float lit=clamp(1.+.55*(g*.125/dot(mean,vec3(.3,.59,.11))-1.),.86,1.07);
-  c=mix(c,paint*lit,clamp(ink,0.,1.)*(1.-smoothstep(.35,.8,m)));
+  float ink=clamp(t.r*smoothstep(w-.012,w+.012,r)*step(.0001,1.-wipe)+t.g*smoothstep(w-.38,w-.40,r),0.,1.);
+  if(ink>.003){
+    // Around every letter pixel: which colour has the fur here, which colour has the wall, and how much of each is in this
+    // pixel. The paint takes the place of the wall's share only, so single hairs stay in front of the letters.
+    vec3 W=mean*.2,F=vec3(0.);float n=.2,e=0.,in8=0.;
+    for(int i=0;i<8;i++){
+      float a=float(i)*.785;vec2 o=vec2(cos(a),sin(a)*1.7)*(.007+.004*mod(float(i),2.));
+      float f=mix(tile(p+o,vec2(0.)),tile(q+o,vec2(1.,0.)),k);vec3 z=mix(texture2D(A,p+o).rgb,texture2D(B,q+o).rgb,k);
+      in8+=f*.125;F+=z*f*f;e+=f*f;f=1.-f;W+=z*f*f;n+=f*f;
+    }
+    W/=n;vec3 f=F/max(e,.001)-W;
+    float fur=clamp(1.25*dot(c-W,f)/max(dot(f,f),.004)-.05,0.,1.)*smoothstep(.01,.09,in8);
+    fur=mix(fur,1.,smoothstep(.93,.995,in8));
+    // the light on the wall also falls on the paint
+    vec3 P=paint*clamp(1.+.55*(dot(W,vec3(.3,.59,.11))/dot(mean,vec3(.3,.59,.11))-1.),.86,1.07);
+    // where fur and wall have nearly the same colour the pixel cannot tell, and the outline of the picture decides
+    float m=mix(tile(p,vec2(0.)),tile(q,vec2(1.,0.)),k);
+    c=mix(c,mix(mix(P,c,smoothstep(.35,.8,m)),mix(P,c+(P-W)*(1.-fur),smoothstep(0.,.1,fur)),smoothstep(.1,.24,dot(f,f))),ink);
+  }
   gl_FragColor=vec4(c,1.);
 }`
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
