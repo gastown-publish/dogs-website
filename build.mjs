@@ -1,9 +1,12 @@
 // node build.mjs  writes site/index.html (English) and site/th/index.html (Thai). No packages needed.
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import { DOGS, FIT, T, SOURCES } from './src/content.mjs'
 const P = JSON.parse(fs.readFileSync('src/pictures.json', 'utf8')), HOME = 'https://good-dogs.tenxor.sh/'
 // which windows take the tall photographs: the same limits as in src/style.css and src/app.js
 const TALL = '(max-aspect-ratio: 1/1), (max-aspect-ratio: 3/2) and (max-width: 959px)', SMALL = '(max-aspect-ratio: 1/1) and (max-width: 360px)', TALLER = '(max-aspect-ratio: 1/1) and (min-width: 361px), (max-aspect-ratio: 3/2) and (min-width: 361px) and (max-width: 959px)', WIDE = '(min-aspect-ratio: 3001/2000), (min-aspect-ratio: 1001/1000) and (min-width: 960px)'
+// a picture that changed gets a new address, so that nobody still sees the old one out of the browser's store
+const fresh = (f) => `${f}?${createHash('md5').update(fs.readFileSync('site/assets/dogs/' + f)).digest('hex').slice(0, 6)}`
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 // Thai words that the browser's dictionary does not know or cuts in two. They stay whole at the end of a line, a number stays with its unit.
 const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว|ทาวน์เฮาส์|กลับ|บอก|ทุกวันนี้|ก่อนมีไร่นา|ก่อนมีเมือง|ก่อนมีตัวหนังสือ/g
@@ -83,7 +86,7 @@ ${text(d)}
 <label class="tall"><span>${t.iam} <output>170</output> ${t.cm}</span><input type="range" min="90" max="200" value="170" step="1"></label>
 <p class="reach" aria-live="polite"></p></div>
 <div class="walk" tabindex="0" role="group" aria-label="${t.you}"><div class="row">${figure('body')}<span class="grip" aria-hidden="true"></span><span class="measure" aria-hidden="true"></span>
-${row.map((q, i) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm};--hx:${n1(q.w * q.b.head[0])};--he:${n1(q.h * (1 - q.b.ear))};--lv:${i % 2};--tx:${TAG[q.d.id] || .42}"><span class="tag" aria-hidden="true">${q.d[L].name}</span><img src="${D}${q.d.id}-body.webp" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
+${row.map((q, i) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm};--hx:${n1(q.w * q.b.head[0])};--he:${n1(q.h * (1 - q.b.ear))};--lv:${i % 2};--tx:${TAG[q.d.id] || .42}"><span class="tag" aria-hidden="true">${q.d[L].name}</span><img src="${D}${fresh(q.d.id + '-body.webp')}" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
 ${figure('arm')}</div></div></section>`
 
   const pick = '011', [take, leave, why] = FIT[pick], tk = byId[take], lv = byId[leave]
