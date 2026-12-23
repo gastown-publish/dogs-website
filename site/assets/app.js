@@ -2,9 +2,9 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const D = JSON.parse($('#data').textContent), quiet = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-aspect-ratio: 4/5)')
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), fmt = () => (phone.matches ? 'tall' : 'wide')
-// Thai breaks only where the sentence breathes
-const write = (el, s) => el.replaceChildren(...(D.lang === 'th' ? s.split(' ').flatMap((w) => [Object.assign(document.createElement('span'), { className: 'nb', textContent: w }), ' ']) : [s]))
 const say = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k])
+// one piece for each sentence: a line of its own on a wide wall, running text on the phone
+const write = (el, list) => el.replaceChildren(...list.flatMap((s) => [Object.assign(document.createElement('span'), { className: 'say', textContent: s }), ' ']))
 
 /* ---------- the portrait stage ----------
    Two photographs of the same dog, calm and happy, and for each pixel the way from one to the other. The shader walks
@@ -140,8 +140,12 @@ class Dog {
     if (on && !painter(this)) this.plain()
     wake()
   }
-  // without WebGL, or with reduced motion: one photograph, then the other
-  plain() { if (this.glad) return; const i = (this.glad = new Image()); i.className = 'glad'; i.alt = ''; i.src = `${D.base}${this.id}-${fmt()}-b.webp`; this.img.after(i); i.getBoundingClientRect() }
+  // without WebGL, or with reduced motion: one photograph, then the other, and the name behind the outline of each
+  plain() {
+    if (this.glad) return
+    const i = (this.glad = new Image()), m = new Image(); i.className = 'glad'; i.alt = ''; i.src = `${D.base}${this.id}-${fmt()}-b.webp`; m.src = `${D.base}${this.id}-${fmt()}-v.webp`; this.img.parentNode.after(i); i.getBoundingClientRect()
+    m.decode().then(() => this.el.classList.add('both'), () => {})
+  }
 }
 
 // the hand of the visitor, anywhere in the window
@@ -154,6 +158,8 @@ document.documentElement.addEventListener('pointerleave', () => { hand = null; w
 let walls = null
 try { if (!quiet.matches) walls = [new Wall(), new Wall()] } catch { walls = null }
 const dogs = $$('.dog').map((el) => new Dog(el)), painter = (d) => walls?.find((w) => w.dog === d && w.ready)
+
+for (const d of dogs) if (!d.img.complete || !d.img.naturalWidth) { d.el.classList.add('wait'); for (const n of ['load', 'error']) d.img.addEventListener(n, () => d.el.classList.remove('wait'), { once: true }) }
 
 let frame = 0, last = 0
 function wake() { if (!frame) frame = requestAnimationFrame(tick) }
@@ -184,16 +190,30 @@ function place() {
   const o = dogs[0], down = phone.matches ? 0 : clamp(scrollY / (vh * .62), 0, 1)
   if (o.wipe !== down) { o.wipe = down; o.el.classList.toggle('told', down > .5); wake() }
   dogs.forEach((d, i) => { const r = tops[i], next = tops[i + 1]?.top ?? Infinity, a = Math.max(0, r.top), b = Math.min(vh, r.bottom, phone.matches ? Infinity : next); if (b - a > vh * .04) seen.push([b - a, d]); if (phone.matches) d.ty = clamp((r.top - vh * .1) / vh, -1, 1) * .8 })
-  if (!walls) return
+  const low = dogs.indexOf(seen.at(-1)?.[1]); for (const d of dogs.slice(low + 1, low + 3)) d.img.loading = 'eager'
+  if (!walls) { for (const [, d] of seen) d.plain(); return } // ready before the hand comes
   seen.sort((a, b) => b[0] - a[0]); const want = seen.slice(0, walls.length).map((s) => s[1])
   for (const d of want) if (!walls.some((w) => w.dog === d)) walls.find((w) => !want.includes(w.dog))?.show(d)
   wake()
 }
 addEventListener('scroll', look, { passive: true }); look()
+/* a name keeps clear of the text under it, however many lines the window makes of that text */
+const pen = document.createElement('canvas').getContext('2d')
+function settle() {
+  const all = dogs.flatMap((d) => $$('.name', d.stage).map((n) => { const head = n.classList.contains('head'); return [d.el, n, head ? '--maxh' : '--max', $(head ? '.first' : '.text', d.el).offsetTop] }))
+  const most = all.map(([, n, , top]) => {
+    const s = getComputedStyle($('.ink', n)), w = $$('i', n), lh = parseFloat(s.lineHeight) / parseFloat(s.fontSize) * 100, rows = [...new Set(w.map((i) => i.offsetTop))]
+    pen.font = `600 100px ${s.fontFamily}`; const m = pen.measureText(w.filter((i) => i.offsetTop === rows.at(-1)).map((i) => i.textContent).join(' '))
+    const deep = (rows.length - 1) * lh + (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent + m.actualBoundingBoxDescent
+    return Math.max(32, (top - parseFloat(s.paddingTop) - 1.25 * parseFloat(getComputedStyle(document.body).fontSize)) / deep * 100)
+  })
+  all.forEach(([el, , key], i) => (phone.matches ? el.style.removeProperty(key) : el.style.setProperty(key, most[i].toFixed(1) + 'px')))
+}
+settle(); document.fonts.ready.then(() => again())
 let turn = 0
-const again = () => { cancelAnimationFrame(turn); turn = requestAnimationFrame(() => { for (const w of walls || []) if (w.dog && w.ready) { w.size(); w.draw() } look() }) }
+const again = () => { cancelAnimationFrame(turn); turn = requestAnimationFrame(() => { settle(); for (const w of walls || []) if (w.dog && w.ready) { w.size(); w.draw() } look() }) }
 new ResizeObserver(again).observe(document.body); addEventListener('resize', again); document.addEventListener('appearance:change', again)
-phone.addEventListener('change', () => { for (const w of walls || []) if (w.dog) w.show(w.dog); for (const d of dogs) { d.glad?.remove(); d.glad = null } })
+phone.addEventListener('change', () => { for (const w of walls || []) if (w.dog) w.show(w.dog); for (const d of dogs) { d.glad?.remove(); d.glad = null; d.el.classList.remove('both') } })
 // a wall that lies under the next one comes back when the keyboard reaches it
 document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.dog'); if (!el || phone.matches || !e.target.matches(':focus-visible')) return; const i = dogs.findIndex((d) => d.el === el), next = dogs[i + 1]?.el.getBoundingClientRect().top ?? 1e9; if (next < innerHeight * .8) scrollTo({ top: i ? el.previousElementSibling.getBoundingClientRect().top + scrollY : 0 }) })
 
@@ -201,9 +221,9 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
    One centimetre is the same for you and for every dog. The dog you pick steps up to you, and the arm turns at the
    shoulder until the hand lies on its head. If the hand does not reach that far down, you go down on your heels. */
 {
-  const s = $('#line'), input = $('input', s), out = $('output', s), reach = $('.reach', s), bodies = $$('.body', s), figs = $$('.fig', s), at = [.1, .2, .26, .31, .4, .48, .56], rad = Math.PI / 180
+  const s = $('#line'), input = $('input', s), out = $('output', s), reach = $('.reach', s), bodies = $$('.body', s), figs = $$('.fig', s), row = $('.row', s), grip = $('.grip', s), at = [.1, .2, .26, .31, .4, .48, .56], rad = Math.PI / 180
   const rot = ([x, y], a) => [x * Math.cos(a * rad) - y * Math.sin(a * rad), x * Math.sin(a * rad) + y * Math.cos(a * rad)], less = (a, b) => [a[0] - b[0], a[1] - b[1]], bend = (t) => clamp(-t * .72, -34, 34)
-  let now = 'charlie'; const room = +getComputedStyle(s).getPropertyValue('--total') + 92
+  let now = 'charlie'; const total = +getComputedStyle(s).getPropertyValue('--total') + 92, unit = () => bodies[0].getBoundingClientRect().height / bodies[0].style.getPropertyValue('--h')
   // the point of the hand in centimetres: from the left of the figure, above the ground
   const point = (f, cm, t, c) => { const u = rot(less(f.w, f.p), t), v = rot(less(c, f.w), t + bend(t)); return [(f.p[0] + u[0] + v[0] - f.box[0]) / f.one * cm, (f.box[3] - f.p[1] - u[1] - v[1]) / f.one * cm] }
   const find = (f, cm, high, c, hang) => { let lo = -70, hi = hang; if (point(f, cm, hi, c)[1] > high) return null; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (point(f, cm, m, c)[1] > high) lo = m; else hi = m } return hi }
@@ -215,17 +235,22 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     const [hx] = point(f, cm, t, c)
     s.classList.toggle('live', !!live); out.textContent = cm; s.style.setProperty('--you', cm); s.style.setProperty('--turn', t.toFixed(2) + 'deg'); s.style.setProperty('--wrist', bend(t).toFixed(2) + 'deg')
     for (const g of figs) g.hidden = g.dataset.pose !== pose
+    grip.hidden = pose === 'crouch'; const room = phone.matches ? total : Math.max(total, row.clientWidth / unit())
     // the queue closes up behind the one who stepped forward
     let x = hx - b.w * b.head[0]; const mine = x, wide = (e) => D.dogs[e.dataset.dog].body.w, rest = bodies.filter((e) => e.dataset.dog !== now), last = wide(rest.at(-1)); x += Math.max(b.w * .93, 62)
     // and always ends at the right margin, however far down the hand had to go
-    const step = clamp((room - x - last) / rest.slice(0, -1).reduce((n, e) => n + wide(e), 0), .38, .54)
+    const step = clamp((room - x - last) / rest.slice(0, -1).reduce((n, e) => n + wide(e), 0), .38, .8)
     for (const e of bodies) if (e.dataset.dog === now) { e.style.setProperty('--x', mine.toFixed(1)); e.style.setProperty('--s', (b.w * .9).toFixed(1)); e.setAttribute('aria-pressed', 'true') }
     rest.forEach((e, i) => { const w = wide(e); e.style.setProperty('--x', x.toFixed(1)); e.style.setProperty('--s', (i === rest.length - 1 ? w : w * step).toFixed(1)); e.style.setProperty('--lv', i % 2); e.setAttribute('aria-pressed', 'false'); x += w * step })
     s.style.setProperty('--mc', d.cm); s.style.setProperty('--mx', (mine + b.w * .42).toFixed(1))
     let i = at.findIndex((v) => d.cm / cm < v); if (i < 0) i = 7
-    write(reach, say(D.say.reach, { n: d.name, c: String(d.cm), p: D.t.parts[i] }) + ' ' + D.t.hand[down][d.she ? 1 : 0])
+    write(reach, [...say(D.say.reach, { n: d.name, c: String(d.cm), p: D.t.parts[i] }).split('|'), D.t.hand[down][d.she ? 1 : 0]])
   }
-  input.addEventListener('input', () => show(true))
+  input.addEventListener('input', () => show(true)); addEventListener('resize', () => show(true))
+  // or take yourself by the head and pull
+  let from = null; grip.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; e.preventDefault(); grip.setPointerCapture(e.pointerId); from = [e.clientY, +input.value] })
+  grip.addEventListener('pointermove', (e) => { if (from) { input.value = from[1] + (from[0] - e.clientY) / unit(); show(true) } })
+  for (const t of ['pointerup', 'pointercancel']) grip.addEventListener(t, () => (from = null))
   const walk = $('.walk', s)
   for (const b of bodies) b.addEventListener('click', () => { now = b.dataset.dog; show(); if (phone.matches) walk.scrollTo({ left: 0, behavior: quiet.matches ? 'auto' : 'smooth' }) })
   new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); for (const i of $$('.fig img', s)) i.src = i.dataset.src } }, { rootMargin: '150% 0px' }).observe(s)
