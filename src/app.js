@@ -11,15 +11,23 @@ const say = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k])
    both pictures along that way, so the head really turns. A depth map lets the nose follow the pointer. The name is
    painted on the wall in the same light as the wall, behind the fur. */
 const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'
-const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B,M,T;uniform vec4 fit;uniform vec2 lim,par,hb;uniform float s,flip,wipe;uniform vec3 paint,mean;
+const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B,M,T;uniform vec4 fit;uniform vec2 lim,par,hb;uniform float s,flip,wipe,lid;uniform vec4 E0,E1,gaze;uniform vec3 paint,mean;
 float tile(vec2 p,vec2 o){return texture2D(M,(clamp(p,hb,1.-hb)+o)*vec2(.5,.25)).r;}
 vec2 way(vec2 p,float r){return (vec2(tile(p,vec2(0.,r)),tile(p,vec2(1.,r)))*255.-127.5)/127.5*lim;}
+// an eye: the lids slide over it and meet a little below the middle, the iris moves inside the lids
+vec2 eye(vec2 p,vec4 e,vec2 g){
+  vec2 o=(p-e.xy)/e.zw;if(dot(o,o)>7.)return p;
+  float h=.98*sqrt(max(0.,1.-o.x*o.x/2.6)),up=h*(1.24*lid-1.),low=h*(1.-.76*lid);
+  if(o.y<up&&o.y>-2.4)o.y=(o.y+2.4)*(2.4-h)/(up+2.4)-2.4;else if(o.y>low&&o.y<2.4)o.y=2.4-(2.4-o.y)*(2.4-h)/(2.4-low);
+  o-=g*(1.-smoothstep(.25,1.3,length(o)));
+  return e.xy+o*e.zw;
+}
 void main(){
   vec2 u=flip>.5?vec2(1.-v.x,v.y):v,x=u*fit.xy+fit.zw,p=x,q=x;float d=0.;
   for(int i=0;i<5;i++){d=tile(p,vec2(0.,1.))*tile(p,vec2(0.));p=x-s*way(p,2.)-par*d;}
   for(int i=0;i<5;i++)q=x-(1.-s)*way(q,3.)-par*d;
   float k=smoothstep(.2,.8,s);
-  vec3 c=mix(texture2D(A,p).rgb,texture2D(B,q).rgb,k);
+  vec3 c=mix(texture2D(A,eye(eye(p,E0,gaze.xy),E1,gaze.zw)).rgb,texture2D(B,q).rgb,k);
   float m=mix(tile(p,vec2(0.)),tile(q,vec2(1.,0.)),k);
   vec2 t=texture2D(T,v).rg;
   float r=v.x+.012*sin(v.y*31.)+.007*sin(v.y*83.+2.),w=wipe*1.5;
@@ -41,7 +49,7 @@ class Wall {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o }
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); gl.useProgram(p)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0)
-    this.u = {}; for (const n of ['A', 'B', 'M', 'T', 'fit', 'lim', 'par', 'hb', 's', 'flip', 'wipe', 'paint', 'mean']) this.u[n] = gl.getUniformLocation(p, n)
+    this.u = {}; for (const n of ['A', 'B', 'M', 'T', 'fit', 'lim', 'par', 'hb', 's', 'flip', 'wipe', 'lid', 'E0', 'E1', 'gaze', 'paint', 'mean']) this.u[n] = gl.getUniformLocation(p, n)
     this.tex = ['A', 'B', 'M', 'T'].map((n, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(this.u[n], i); return t })
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
     this.ink = document.createElement('canvas'); this.dog = null; this.ready = false
@@ -74,17 +82,30 @@ class Wall {
     const pos = getComputedStyle(this.dog.img).objectPosition.split(' ').map((v) => parseFloat(v) / 100), S = Math.max(r.width / this.f.w, r.height / this.f.h), sx = r.width / (this.f.w * S), sy = r.height / (this.f.h * S)
     this.fit = [sx, sy, (1 - sx) * pos[0], (1 - sy) * pos[1]]
   }
+  // where each eye would have to look to see the pointer. Close to the nose both turn inwards, as a dog's eyes do.
+  aim(ease) {
+    const d = this.dog, r = d.stage.getBoundingClientRect(), fl = d.flip && !phone.matches, far = r.height * .36; let rest = 0
+    this.f.eyes.forEach((e, i) => {
+      const sx = (e[0] - this.fit[2]) / this.fit[0], sy = (e[1] - this.fit[3]) / this.fit[1], X = r.left + (fl ? 1 - sx : sx) * r.width, Y = r.top + sy * r.height
+      let x = 0, y = 0
+      if (hand) { x = (hand.x - X) / far; y = (hand.y - Y) / far } else if (phone.matches) y = clamp((innerHeight * .5 - Y) / (innerHeight * .55), -1, 1)
+      const l = Math.max(1, Math.hypot(x, y)); x = x / l * (fl ? -1 : 1); y /= l
+      const g = d.g; g[i * 2] += (x - g[i * 2]) * ease; g[i * 2 + 1] += (y - g[i * 2 + 1]) * ease; rest += Math.abs(x - g[i * 2]) + Math.abs(y - g[i * 2 + 1])
+    })
+    return rest
+  }
   draw() {
     if (!this.ready) return
     const { gl, u, f, dog } = this, fl = dog.flip && !phone.matches
     gl.uniform4fv(u.fit, this.fit); gl.uniform2f(u.lim, f.lim / f.w, f.lim / f.h); gl.uniform2fv(u.hb, this.hb); gl.uniform1f(u.s, dog.s); gl.uniform1f(u.flip, fl ? 1 : 0); gl.uniform1f(u.wipe, dog.open ? dog.wipe : 1)
+    const calm = clamp(1 - dog.s * 1.6, 0, 1), g = dog.g; gl.uniform1f(u.lid, dog.lid * calm); gl.uniform4fv(u.E0, f.eyes[0]); gl.uniform4fv(u.E1, f.eyes[1]); gl.uniform4f(u.gaze, g[0] * .36 * calm, g[1] * .27 * calm, g[2] * .36 * calm, g[3] * .27 * calm)
     gl.uniform2f(u.par, dog.x * .017 * (fl ? -1 : 1), dog.y * .016 * (f.w / f.h)); gl.uniform3fv(u.paint, dog.paint); gl.uniform3fv(u.mean, rgb(f.wall)); gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }
 
 class Dog {
   constructor(el) {
-    Object.assign(this, { el, id: el.dataset.dog, stage: $('.stage', el), img: $('.stage img', el), flip: el.classList.contains('flip'), open: el.classList.contains('open'), s: 0, v: 0, want: 0, x: 0, y: 0, tx: 0, ty: 0, wipe: 0 })
+    Object.assign(this, { el, id: el.dataset.dog, stage: $('.stage', el), img: $('.stage img', el), flip: el.classList.contains('flip'), open: el.classList.contains('open'), s: 0, v: 0, want: 0, x: 0, y: 0, tx: 0, ty: 0, wipe: 0, g: [0, 0, 0, 0], lid: 0, shut: 0 })
     this.paint = rgb(D.dogs[this.id].paint); const b = $('.hold', el)
     const on = (e) => { if (e.button) return; this.hold(true); this.point(e) }, off = () => this.hold(false)
     for (const t of [this.stage, $('[data-hold]', el)].filter(Boolean)) {
@@ -109,6 +130,13 @@ class Dog {
   plain() { if (this.glad) return; const i = (this.glad = new Image()); i.className = 'glad'; i.alt = ''; i.src = `${D.base}${this.id}-${fmt()}-b.webp`; this.img.after(i); i.getBoundingClientRect() }
 }
 
+// the hand of the visitor, anywhere in the window
+let hand = null, handOff = 0
+addEventListener('pointermove', (e) => { hand = { x: e.clientX, y: e.clientY }; wake() }, { passive: true })
+addEventListener('pointerdown', (e) => { clearTimeout(handOff); hand = { x: e.clientX, y: e.clientY }; wake() }, { passive: true })
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.pointerType !== 'mouse') handOff = setTimeout(() => { hand = null; wake() }, 900) }, { passive: true })
+document.documentElement.addEventListener('pointerleave', () => { hand = null; wake() })
+
 let walls = null
 try { if (!quiet.matches) walls = [new Wall(), new Wall()] } catch { walls = null }
 const dogs = $$('.dog').map((el) => new Dog(el)), painter = (d) => walls?.find((w) => w.dog === d && w.ready)
@@ -122,11 +150,17 @@ function tick(now) {
     for (let i = 0; i < 2; i++) { d.v += ((d.want - d.s) * 95 - d.v * 14) * dt / 2; d.s += d.v * dt / 2 }
     const e = 1 - Math.exp(-dt * 7); d.x += (d.tx - d.x) * e; d.y += (d.ty - d.y) * e
     if (Math.abs(d.want - d.s) < .002 && Math.abs(d.v) < .01) { d.s = d.want; d.v = 0 } else more = true
+    if (w.aim(1 - Math.exp(-dt * 15)) > .012) more = true
+    if (d.shut) { const t = (now - d.shut) / 1000; d.lid = t < .075 ? Math.max(0, t / .075) : t < .105 ? 1 : t < .26 ? 1 - (t - .105) / .155 : 0; if (t < .26) more = true; else d.shut = 0 }
     if (Math.abs(d.tx - d.x) + Math.abs(d.ty - d.y) > .004) more = true
     w.draw()
   }
   if (more) wake()
 }
+
+// they blink, as anyone does who looks at you for a long time
+const blink = () => { for (const w of walls || []) if (w.ready && w.dog && !w.dog.want) w.dog.shut = performance.now(); wake(); setTimeout(blink, 2800 + Math.random() * 4600) }
+if (walls) setTimeout(blink, 2200)
 
 /* ---------- which walls are in view ---------- */
 let queued = 0
@@ -139,7 +173,7 @@ function place() {
   if (!walls) return
   seen.sort((a, b) => b[0] - a[0]); const want = seen.slice(0, walls.length).map((s) => s[1])
   for (const d of want) if (!walls.some((w) => w.dog === d)) walls.find((w) => !want.includes(w.dog))?.show(d)
-  if (phone.matches) wake()
+  wake()
 }
 addEventListener('scroll', look, { passive: true }); look()
 let turn = 0
@@ -149,22 +183,37 @@ phone.addEventListener('change', () => { for (const w of walls || []) if (w.dog)
 // a wall that lies under the next one comes back when the keyboard reaches it
 document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.dog'); if (!el || phone.matches || !e.target.matches(':focus-visible')) return; const i = dogs.findIndex((d) => d.el === el), next = dogs[i + 1]?.el.getBoundingClientRect().top ?? 1e9; if (next < innerHeight * .8) scrollTo({ top: i ? el.previousElementSibling.getBoundingClientRect().top + scrollY : 0 }) })
 
-/* ---------- stand next to me ---------- */
+/* ---------- stand next to me ----------
+   One centimetre is the same for you and for every dog. The dog you pick steps up to you, and the arm turns at the
+   shoulder until the hand lies on its head. If the hand does not reach that far down, you go down on your heels. */
 {
-  const s = $('#line'), input = $('input', s), out = $('output', s), reach = $('.reach', s), you = $('.you', s), pic = D.base.replace(/dogs\/$/, '')
-  const bodies = $$('.body', s), at = [.1, .2, .26, .31, .4, .48, .56]
-  let now = 'mek'
-  const show = () => {
-    const cm = +input.value, d = D.dogs[now], b = bodies.find((x) => x.dataset.dog === now), kid = cm < 135
-    out.textContent = cm; s.style.setProperty('--you', cm); you.style.setProperty('--who', `url(${new URL(`${pic}you-${kid ? 'child' : 'adult'}.webp`, location.href)})`); you.style.setProperty('--ar', kid ? .4527 : .2447)
+  const s = $('#line'), input = $('input', s), out = $('output', s), reach = $('.reach', s), bodies = $$('.body', s), figs = $$('.fig', s), at = [.1, .2, .26, .31, .4, .48, .56], rad = Math.PI / 180
+  const rot = ([x, y], a) => [x * Math.cos(a * rad) - y * Math.sin(a * rad), x * Math.sin(a * rad) + y * Math.cos(a * rad)], less = (a, b) => [a[0] - b[0], a[1] - b[1]], bend = (t) => clamp(-t * .72, -34, 34)
+  let now = 'charlie'
+  // the point of the hand in centimetres: from the left of the figure, above the ground
+  const point = (f, cm, t, c) => { const u = rot(less(f.w, f.p), t), v = rot(less(c, f.w), t + bend(t)); return [(f.p[0] + u[0] + v[0] - f.box[0]) / f.one * cm, (f.box[3] - f.p[1] - u[1] - v[1]) / f.one * cm] }
+  const find = (f, cm, high, c, hang) => { let lo = -70, hi = hang; if (point(f, cm, hi, c)[1] > high) return null; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (point(f, cm, m, c)[1] > high) lo = m; else hi = m } return hi }
+  const show = (live) => {
+    const cm = +input.value, d = D.dogs[now], b = d.body, high = b.h * (1 - b.head[1]), kid = cm < 135 && D.you.small; let pose = kid ? 'small' : 'stand', f = D.you[pose], c = f.c, t = find(f, cm, high, c, f.hang - 9), down = 0
+    if (t === null) t = find(f, cm, high, (c = f.tip), f.hang)
+    if (t === null && !kid) { down = 1; pose = 'crouch'; f = D.you.crouch; t = find(f, cm, high, (c = f.c), f.hang); if (t === null) t = f.hang }
+    if (t === null) { down = 2; t = f.hang; c = f.tip }
+    const [hx] = point(f, cm, t, c)
+    s.classList.toggle('live', !!live); out.textContent = cm; s.style.setProperty('--you', cm); s.style.setProperty('--turn', t.toFixed(2) + 'deg'); s.style.setProperty('--wrist', bend(t).toFixed(2) + 'deg')
+    for (const g of figs) g.hidden = g.dataset.pose !== pose
+    // the queue closes up behind the one who stepped forward
+    let x = hx - b.w * b.head[0]; const mine = x; const rest = bodies.filter((e) => e.dataset.dog !== now); x += b.w * .93
+    for (const e of bodies) if (e.dataset.dog === now) { e.style.setProperty('--x', mine.toFixed(1)); e.style.setProperty('--s', (b.w * .9).toFixed(1)); e.setAttribute('aria-pressed', 'true') }
+    rest.forEach((e, i) => { const w = D.dogs[e.dataset.dog].body.w; e.style.setProperty('--x', x.toFixed(1)); e.style.setProperty('--s', (i === rest.length - 1 ? w : w * .5).toFixed(1)); e.setAttribute('aria-pressed', 'false'); x += w * .5 })
+    s.style.setProperty('--mc', d.cm); s.style.setProperty('--mx', (mine + b.w * .42).toFixed(1))
     let i = at.findIndex((v) => d.cm / cm < v); if (i < 0) i = 7
-    write(reach, say(D.say.reach, { n: d.name, c: String(d.cm).replace(/\.5$/, D.lang === 'en' ? '.5' : '.5'), p: D.t.parts[i] }))
-    for (const x of bodies) x.setAttribute('aria-pressed', x === b)
-    const v = (k) => +b.style.getPropertyValue(k); s.style.setProperty('--mc', d.cm); s.style.setProperty('--mx', v('--x') + v('--w') * .42 + 66 - 14)
+    write(reach, say(D.say.reach, { n: d.name, c: String(d.cm), p: D.t.parts[i] }) + ' ' + D.t.hand[down][d.she ? 1 : 0])
   }
-  input.addEventListener('input', show)
-  for (const b of bodies) { b.addEventListener('click', () => { now = b.dataset.dog; show() }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { now = b.dataset.dog; show() } }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { now = b.dataset.dog; show() } }) }
-  show()
+  input.addEventListener('input', () => show(true))
+  const walk = $('.walk', s)
+  for (const b of bodies) b.addEventListener('click', () => { now = b.dataset.dog; show(); if (phone.matches) walk.scrollTo({ left: 0, behavior: quiet.matches ? 'auto' : 'smooth' }) })
+  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); for (const i of $$('.fig img', s)) i.src = i.dataset.src } }, { rootMargin: '150% 0px' }).observe(s)
+  show(true)
 }
 
 /* ---------- who fits my life ---------- */

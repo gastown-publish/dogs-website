@@ -16,11 +16,12 @@ function hairs(id, level) {
   let seed = [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7); const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
   const n = { 1: 1, 3: 13, 4: 30 }[level], f = (v) => v.toFixed(1); let d = ''
   for (let i = 0; i < n; i++) {
-    const x = n === 1 ? 20 : r() * 215, y = n === 1 ? 14 : r() * 38, a = n === 1 ? .2 : r() * 6.28, l = 30 + r() * 38, b = (r() < .5 ? -1 : 1) * (12 + r() * 26)
+    const x = n === 1 ? 20 : r() * 290, y = n === 1 ? 14 : 10 + r() * 22, a = n === 1 ? .2 : (r() - .5) * 1.5 + (r() < .5 ? 3.14 : 0), l = 44 + r() * 44, b = (r() < .5 ? -1 : 1) * (8 + r() * 20)
     const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l * .5
     d += `M${f(x)} ${f(y)}Q${f((x + X) / 2 - Math.sin(a) * b)} ${f((y + Y) / 2 + Math.cos(a) * b)} ${f(X)} ${f(Y)}`
   }
-  return `<svg class="hairs" viewBox="-6 -8 290 54" aria-hidden="true"><path d="${d}"/></svg>`
+  const all = d.match(/-?[\d.]+/g).map(Number), xs = all.filter((_, i) => !(i % 2)), ys = all.filter((_, i) => i % 2), x0 = Math.min(...xs) - 2, y0 = Math.min(...ys) - 2, w = Math.max(...xs) - x0 + 2, h = Math.max(...ys) - y0 + 2
+  return `<svg class="hairs" viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}" aria-hidden="true"><path d="${d}"/></svg>`
 }
 
 function page(L) {
@@ -29,9 +30,10 @@ function page(L) {
   const picture = (d, eager) => `<picture><source media="(max-aspect-ratio: 4/5) and (max-width: 360px)" srcset="${D}${d.id}-tall-a-720.webp" width="720" height="1080"><source media="(max-aspect-ratio: 4/5)" srcset="${D}${d.id}-tall-a.webp" width="1024" height="1536"><img src="${D}${d.id}-wide-a.webp" width="${P[d.id].wide.w}" height="${P[d.id].wide.h}" alt="${esc(d[L].alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" draggable="false"></picture>`
   const vars = (d) => {
     const w = P[d.id].wide, m = P[d.id].tall, [ls, em, one] = NAME[L][d.id], [ox, k] = LOOK[d.id]
-    return `--ww:${w.wall};--wt:${m.wall};--paint:${d.paint};--xl:${w.e1};--xb:${w.e2};--ox:${ox};--k:${L === 'th' ? Math.min(k, 1.03) : k};--em:${em};--em1:${one || em};--ear:${m.top};--mw:url(/assets/dogs/${d.id}-wide-w.webp);--mt:url(/assets/dogs/${d.id}-tall-w.webp)`
+    return `${L === 'en' && d.id === 'pangpang' ? '--cap:548px;' : ''}--ww:${w.wall};--wt:${m.wall};--paint:${d.paint};--xl:${w.e1};--xb:${w.e2};--ox:${ox};--k:${L === 'th' ? Math.min(k, 1.03) : k};--em:${em};--em1:${one || em};--ear:${m.top};--mw:url(/assets/dogs/${d.id}-wide-w.webp);--mt:url(/assets/dogs/${d.id}-tall-w.webp)`
   }
-  const facts = (d) => `<dl>${['size', 'walk', 'heat', 'hair'].map((k) => `<div><dt>${t.f[k]}</dt><dd>${esc(d[L][k])}${k === 'hair' ? hairs(d.id, d.hair) : ''}</dd></div>`).join('')}</dl>`
+  const whole = (s) => esc(s).replace(/([\d.]+) (to|ถึง) ([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2\u00a0$3\u00a0$4').replace(/([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2')
+  const facts = (d) => `<dl>${['size', 'walk', 'heat', 'hair'].map((k) => `<div><dt>${t.f[k]}</dt><dd>${whole(d[L][k])}</dd></div>`).join('')}</dl>${hairs(d.id, d.hair)}`
   const calm = (s) => (L === 'th' ? esc(s).split(' ').map((w) => `<span class="nb">${w}</span>`).join(' ') : esc(s))
   const text = (d, again = '') => `<div class="text">${again}<p class="breed">${esc(d[L].breed)}</p>${d[L].lines.map((l) => `<p class="line">${calm(l)}</p>`).join('')}${facts(d)}</div>`
   const hold = (d) => `<button class="hold" type="button" aria-pressed="false" aria-label="${esc(t.holdName(d[L].name))}"><span>${t.holdShort}</span></button>`
@@ -51,15 +53,24 @@ ${text(d)}
 
   // The queue: tallest first, everyone looks at the visitor. All numbers are centimetres.
   const queue = DOGS.map((d) => { const b = P[d.id].body, h = d.cm / b.s; return { d, h, w: h * b.w / b.h, b } }).sort((a, b) => b.h - a.h)
-  let x = 0; const row = queue.map((q, i) => { const at = x, st = q.w * (i === queue.length - 1 ? 1 : i === 0 ? .62 : .5); x += st; return { ...q, x: at, st } }), total = Math.ceil(x)
-  const n1 = (v) => +v.toFixed(1)
+  let x = 0; const row = queue.map((q, i) => { const at = x, st = q.w * (i === queue.length - 1 ? 1 : i === 0 ? .5 : .5); x += st; return { ...q, x: at, st } }), total = Math.ceil(x)
+  const n1 = (v) => +v.toFixed(1), pc = (v) => (v * 100).toFixed(2) + '%'
+  // The figure has two layers, so that the dog can stand between the body and the arm. The arm turns at the shoulder, the hand at the wrist.
+  const figure = (part) => Object.entries(P.you).map(([k, g]) => {
+    const [l, u, r, b] = g.box, W = r - l, H = b - u, [al, at, ar, ab] = g.arm, aw = ar - al, ah = ab - at, box = `left:${pc((al - l) / W)};top:${pc((at - u) / H)};width:${pc(aw / W)};height:${pc(ah / H)}`
+    // the cut at the wrist, square to the forearm
+    const e = [(g.p[0] + g.w[0]) / 2, (g.p[1] + g.w[1]) / 2], n = Math.hypot(g.w[0] - e[0], g.w[1] - e[1]), dx = (g.w[0] - e[0]) / n, dy = (g.w[1] - e[1]) / n, q = (s, o) => `${pc((g.w[0] - al - dy * s + dx * o) / aw)} ${pc((g.w[1] - at + dx * s + dy * o) / ah)}`
+    const inner = part === 'body' ? `<img data-src="${A}you-${k}-body.webp" width="${W}" height="${H}" alt="">`
+      : `<span class="arm" style="${box};transform-origin:${pc((g.p[0] - al) / aw)} ${pc((g.p[1] - at) / ah)}"><img data-src="${A}you-${k}-arm.webp" width="${aw}" height="${ah}" alt="" style="clip-path:polygon(${q(2000, 10)},${q(-2000, 10)},${q(-2000, -3000)},${q(2000, -3000)})"><img class="palm" data-src="${A}you-${k}-arm.webp" width="${aw}" height="${ah}" alt="" style="transform-origin:${pc((g.w[0] - al) / aw)} ${pc((g.w[1] - at) / ah)};clip-path:polygon(${q(2000, 0)},${q(-2000, 0)},${q(-2000, 3000)},${q(2000, 3000)})"></span>`
+    return `<span class="fig ${part === 'body' ? 'torso' : 'arm'}" data-pose="${k}" aria-hidden="true" style="--fh:${(H / g.one).toFixed(4)};aspect-ratio:${W}/${H}"${k === 'stand' ? '' : ' hidden'}>${inner}</span>`
+  }).join('')
   const lineup = `<section class="queue" id="line" aria-labelledby="line-h" style="--total:${total}">
 <div class="ask"><h2 id="line-h">${t.you}</h2><p>${t.youSub}</p>
 <label class="tall"><span>${t.iam} <output>170</output> ${t.cm}</span><input type="range" min="90" max="200" value="170" step="1"></label>
 <p class="reach" aria-live="polite"></p></div>
-<div class="walk" tabindex="0" role="group" aria-label="${t.you}"><div class="row"><span class="you" aria-hidden="true"></span><span class="measure" aria-hidden="true"></span>
-${row.map((q) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm}"><img src="${D}${q.d.id}-body.webp" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
-</div></div></section>`
+<div class="walk" tabindex="0" role="group" aria-label="${t.you}"><div class="row">${figure('body')}<span class="measure" aria-hidden="true"></span>
+${row.map((q) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm}"><img src="${D}${q.d.id}-body.webp" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
+${figure('arm')}</div></div></section>`
 
   const pick = '011', [take, leave, why] = FIT[pick], tk = byId[take], lv = byId[leave]
   const match = `<section class="fit" id="fit" aria-labelledby="fit-h" style="${vars(tk)}">
@@ -74,9 +85,9 @@ ${t.q.map(([q, o], i) => `<fieldset><legend>${q}</legend>${o.map((l, j) => `<lab
 <footer><p>${t.foot}</p><details><summary>${t.src}</summary><p>${t.srcIntro}</p><dl>${SOURCES[L].map(([h, p, links]) => `<div><dt>${h}</dt><dd>${p}${links.length ? ' ' + links.map(([l, u]) => `<a href="${u}">${l}</a>`).join(', ') : ''}</dd></div>`).join('')}</dl></details>
 <p class="end"><a href="${L === 'en' ? 'th/' : '../'}" lang="${t.other}" class="swap">${t.otherName}</a></p></footer>`
 
-  const data = { lang: L, base: D, fit: FIT, t: { parts: t.parts, why: t.why, not: t.not, balcony: t.balcony, balconyM: t.balconyM },
+  const data = { lang: L, base: D, fit: FIT, you: P.you, t: { parts: t.parts, hand: t.hand, why: t.why, not: t.not, balcony: t.balcony, balconyM: t.balconyM },
     say: { reach: t.reach('{n}', '{c}', '{p}'), take: t.take('{n}'), leave: t.leave('{n}') },
-    dogs: Object.fromEntries(DOGS.map((d) => [d.id, { name: d[L].name, cm: d.cm, alt: d[L].alt, paint: d.paint, she: ['bella', 'mochi', 'samli', 'cha-yen'].includes(d.id), wide: P[d.id].wide, tall: P[d.id].tall, vars: vars(d) }])) }
+    dogs: Object.fromEntries(DOGS.map((d) => [d.id, { name: d[L].name, cm: d.cm, alt: d[L].alt, paint: d.paint, she: ['bella', 'mochi', 'samli', 'cha-yen'].includes(d.id), wide: P[d.id].wide, tall: P[d.id].tall, body: { h: n1(d.cm / P[d.id].body.s), w: n1(d.cm / P[d.id].body.s * P[d.id].body.w / P[d.id].body.h), head: P[d.id].body.head }, vars: vars(d) }])) }
   const sub = L === 'en' ? 'latin' : 'thai', url = HOME + (L === 'en' ? '' : 'th/')
   return `<!doctype html>
 <html lang="${L}">
