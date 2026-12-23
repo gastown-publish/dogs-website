@@ -11,6 +11,9 @@ const NAME = {
 // ox: which part of the wide picture stays when the window is narrower than the picture. k: how far the name goes behind the dog.
 const LOOK = { 'moo-ping': [0, 1.3], charlie: [.2, 1.38], max: [.2, 1.2], bella: [.2, 1.16], pangpang: [0, 1.2], mek: [.1, 1.08], mochi: [0, 1.1], samli: [.2, 1.14], oliang: [0, 1.12], 'cha-yen': [0, 1.16], lucky: [0, 1.16], tofu: [0, 1.2] }
 
+// Where the name of the chosen dog starts over its back, as a share of its length, between the head and the tail.
+const TAG = { 'moo-ping': .31, pangpang: .36, oliang: .36 }
+
 // Loose hairs, as many as the shedding level says. The same ones every time.
 function hairs(id, level) {
   let seed = [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7); const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
@@ -30,18 +33,18 @@ function page(L) {
   const picture = (d, eager) => `<picture><source media="(max-aspect-ratio: 4/5) and (max-width: 360px)" srcset="${D}${d.id}-tall-a-720.webp" width="720" height="1080"><source media="(max-aspect-ratio: 4/5)" srcset="${D}${d.id}-tall-a.webp" width="1024" height="1536"><img src="${D}${d.id}-wide-a.webp" width="${P[d.id].wide.w}" height="${P[d.id].wide.h}" alt="${esc(d[L].alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" draggable="false"></picture>`
   const vars = (d) => {
     const w = P[d.id].wide, m = P[d.id].tall, [ls, em, one] = NAME[L][d.id], [ox, k] = LOOK[d.id]
-    return `${L === 'en' && d.id === 'pangpang' ? '--cap:548px;' : ''}--ww:${w.wall};--wt:${m.wall};--paint:${d.paint};--xl:${w.e1};--xb:${w.e2};--ox:${ox};--k:${L === 'th' ? Math.min(k, 1.03) : k};--em:${em};--em1:${one || em};--ear:${m.top};--mw:url(/assets/dogs/${d.id}-wide-w.webp);--mt:url(/assets/dogs/${d.id}-tall-w.webp)`
+    return `${L === 'en' && d.id === 'pangpang' ? '--cap:548px;' : ''}${L === 'th' && d.id === 'tofu' ? '--dip:.25em;' : ''}--ww:${w.wall};--wt:${m.wall};--paint:${d.paint};--xl:${w.e1};--xb:${w.e2};--ox:${ox};--k:${L === 'th' ? Math.min(k, 1.03) : k};--em:${em};--em1:${one || em};--ear:${m.top};--mw:url(/assets/dogs/${d.id}-wide-w.webp);--mt:url(/assets/dogs/${d.id}-tall-w.webp)`
   }
-  const whole = (s) => esc(s).replace(/([\d.]+) (to|ถึง) ([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2\u00a0$3\u00a0$4').replace(/([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2')
+  const whole = (s) => esc(s).replace(/([\d.]+) (to|ถึง) ([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2\u00a0$3\u00a0$4').replace(/([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2').replace(/(สูง|หนัก) (?=\d)/g, '$1\u00a0')
   const facts = (d) => `<dl>${['size', 'walk', 'heat', 'hair'].map((k) => `<div><dt>${t.f[k]}</dt><dd>${whole(d[L][k])}</dd></div>`).join('')}</dl>${hairs(d.id, d.hair)}`
   const calm = (s) => (L === 'th' ? esc(s).split(' ').map((w) => `<span class="nb">${w}</span>`).join(' ') : esc(s))
   const text = (d, again = '') => `<div class="text">${again}<p class="breed">${esc(d[L].breed)}</p>${d[L].lines.map((l) => `<p class="line">${calm(l)}</p>`).join('')}${facts(d)}</div>`
   const hold = (d) => `<button class="hold" type="button" aria-pressed="false" aria-label="${esc(t.holdName(d[L].name))}"><span>${t.holdShort}</span></button>`
   const name = (d) => `<h2 class="name${NAME[L][d.id][0].length > 1 ? ' two' : ''}" aria-label="${d[L].name}"><span class="ink">${words(NAME[L][d.id][0])}</span></h2>`
   const first = DOGS[0], rest = DOGS.slice(1)
-  const head = L === 'en' ? '<i>Beware</i> <br class="d"><i>of</i> <br class="m"><i>good</i> <br class="d"><i>dogs.</i>' : '<i>ระวัง</i><br><i>หมาดี</i>'
+  const head = L === 'en' ? '<i>Beware</i> <br class="d"><i>of</i> <br class="m"><i>good</i> <br class="d"><i>dogs.</i>' : '<i>ระวัง</i><br class="d"><i>หมาดี</i>'
 
-  const dogs = `<section class="dog open" data-dog="${first.id}" style="${vars(first)};--emh:${L === 'en' ? 3.908 : 2.345};--emm:${L === 'en' ? 5.41 : 2.345}">
+  const dogs = `<section class="dog open" data-dog="${first.id}" style="${vars(first)};--emh:${L === 'en' ? 3.908 : 2.345};--emm:${L === 'en' ? 5.41 : 5.36}">
 <div class="stage">${picture(first, true)}<h1 class="name head"><span class="ink">${head}</span></h1>${name(first)}${hold(first)}</div>
 <div class="first"><p>${calm(t.sub)}</p><button class="act" type="button" data-hold>${t.hold}</button></div>
 ${text(first, `<p class="again" aria-hidden="true">${first[L].name}</p>`)}
@@ -69,7 +72,7 @@ ${text(d)}
 <label class="tall"><span>${t.iam} <output>170</output> ${t.cm}</span><input type="range" min="90" max="200" value="170" step="1"></label>
 <p class="reach" aria-live="polite"></p></div>
 <div class="walk" tabindex="0" role="group" aria-label="${t.you}"><div class="row">${figure('body')}<span class="measure" aria-hidden="true"></span>
-${row.map((q) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm}"><img src="${D}${q.d.id}-body.webp" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
+${row.map((q, i) => `<button type="button" class="body" data-dog="${q.d.id}" aria-pressed="false" aria-label="${q.d[L].name}, ${q.d.cm} ${L === 'en' ? 'cm' : 'ซม.'}" style="--x:${n1(q.x + 90)};--h:${n1(q.h)};--w:${n1(q.w)};--s:${n1(q.st)};--cm:${q.d.cm};--hx:${n1(q.w * q.b.head[0])};--he:${n1(q.h * (1 - q.b.ear))};--lv:${i % 2};--tx:${TAG[q.d.id] || .42}"><span class="tag" aria-hidden="true">${q.d[L].name}</span><img src="${D}${q.d.id}-body.webp" width="${q.b.w}" height="${q.b.h}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('\n')}
 ${figure('arm')}</div></div></section>`
 
   const pick = '011', [take, leave, why] = FIT[pick], tk = byId[take], lv = byId[leave]

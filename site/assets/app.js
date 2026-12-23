@@ -24,7 +24,8 @@ vec2 eye(vec2 p,vec4 e,vec2 g){
 }
 void main(){
   vec2 u=flip>.5?vec2(1.-v.x,v.y):v,x=u*fit.xy+fit.zw,p=x,q=x;float d=0.;
-  for(int i=0;i<5;i++){d=tile(p,vec2(0.,1.))*tile(p,vec2(0.));p=x-s*way(p,2.)-par*d;}
+  // the depth runs on past the outline of the dog, so the move is one smooth bend and no edge can tear
+  for(int i=0;i<5;i++){d=tile(p,vec2(0.,1.));p=x-s*way(p,2.)-par*d;}
   for(int i=0;i<5;i++)q=x-(1.-s)*way(q,3.)-par*d;
   float k=smoothstep(.2,.8,s);
   vec3 c=mix(texture2D(A,eye(eye(p,E0,gaze.xy),E1,gaze.zw)).rgb,texture2D(B,q).rgb,k);
@@ -189,7 +190,7 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
 {
   const s = $('#line'), input = $('input', s), out = $('output', s), reach = $('.reach', s), bodies = $$('.body', s), figs = $$('.fig', s), at = [.1, .2, .26, .31, .4, .48, .56], rad = Math.PI / 180
   const rot = ([x, y], a) => [x * Math.cos(a * rad) - y * Math.sin(a * rad), x * Math.sin(a * rad) + y * Math.cos(a * rad)], less = (a, b) => [a[0] - b[0], a[1] - b[1]], bend = (t) => clamp(-t * .72, -34, 34)
-  let now = 'charlie'
+  let now = 'charlie'; const room = +getComputedStyle(s).getPropertyValue('--total') + 92
   // the point of the hand in centimetres: from the left of the figure, above the ground
   const point = (f, cm, t, c) => { const u = rot(less(f.w, f.p), t), v = rot(less(c, f.w), t + bend(t)); return [(f.p[0] + u[0] + v[0] - f.box[0]) / f.one * cm, (f.box[3] - f.p[1] - u[1] - v[1]) / f.one * cm] }
   const find = (f, cm, high, c, hang) => { let lo = -70, hi = hang; if (point(f, cm, hi, c)[1] > high) return null; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (point(f, cm, m, c)[1] > high) lo = m; else hi = m } return hi }
@@ -202,9 +203,11 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     s.classList.toggle('live', !!live); out.textContent = cm; s.style.setProperty('--you', cm); s.style.setProperty('--turn', t.toFixed(2) + 'deg'); s.style.setProperty('--wrist', bend(t).toFixed(2) + 'deg')
     for (const g of figs) g.hidden = g.dataset.pose !== pose
     // the queue closes up behind the one who stepped forward
-    let x = hx - b.w * b.head[0]; const mine = x; const rest = bodies.filter((e) => e.dataset.dog !== now); x += b.w * .93
+    let x = hx - b.w * b.head[0]; const mine = x, wide = (e) => D.dogs[e.dataset.dog].body.w, rest = bodies.filter((e) => e.dataset.dog !== now), last = wide(rest.at(-1)); x += Math.max(b.w * .93, 62)
+    // and always ends at the right margin, however far down the hand had to go
+    const step = clamp((room - x - last) / rest.slice(0, -1).reduce((n, e) => n + wide(e), 0), .38, .54)
     for (const e of bodies) if (e.dataset.dog === now) { e.style.setProperty('--x', mine.toFixed(1)); e.style.setProperty('--s', (b.w * .9).toFixed(1)); e.setAttribute('aria-pressed', 'true') }
-    rest.forEach((e, i) => { const w = D.dogs[e.dataset.dog].body.w; e.style.setProperty('--x', x.toFixed(1)); e.style.setProperty('--s', (i === rest.length - 1 ? w : w * .5).toFixed(1)); e.setAttribute('aria-pressed', 'false'); x += w * .5 })
+    rest.forEach((e, i) => { const w = wide(e); e.style.setProperty('--x', x.toFixed(1)); e.style.setProperty('--s', (i === rest.length - 1 ? w : w * step).toFixed(1)); e.style.setProperty('--lv', i % 2); e.setAttribute('aria-pressed', 'false'); x += w * step })
     s.style.setProperty('--mc', d.cm); s.style.setProperty('--mx', (mine + b.w * .42).toFixed(1))
     let i = at.findIndex((v) => d.cm / cm < v); if (i < 0) i = 7
     write(reach, say(D.say.reach, { n: d.name, c: String(d.cm), p: D.t.parts[i] }) + ' ' + D.t.hand[down][d.she ? 1 : 0])
