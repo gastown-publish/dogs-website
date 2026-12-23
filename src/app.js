@@ -207,14 +207,19 @@ addEventListener('scroll', look, { passive: true }); look()
 /* a name keeps clear of the text under it, however many lines the window makes of that text */
 const pen = document.createElement('canvas').getContext('2d')
 function settle() {
-  const all = dogs.flatMap((d) => $$('.name', d.stage).map((n) => { const head = n.classList.contains('head'); return [d.el, n, head ? '--maxh' : '--max', $(head ? '.first' : '.text', d.el).offsetTop] }))
-  const most = all.map(([, n, , top]) => {
+  const all = dogs.flatMap((d) => $$('.name', d.stage).map((n) => { const head = n.classList.contains('head'); return [d.el, n, head ? '--maxh' : '--max', $(head ? '.first' : '.text', d.el).offsetTop] })), two = all.filter(([, n]) => n.classList.contains('two'))
+  const flat = (on) => two.forEach(([, n], i) => n.classList.toggle('flat', on(i))), sizes = () => two.map(([, n]) => parseFloat(getComputedStyle(n).fontSize))
+  if (phone.matches) { for (const [el, , key] of all) el.style.removeProperty(key); return flat(() => false) }
+  const most = ([, n, , top]) => {
     const s = getComputedStyle($('.ink', n)), w = $$('i', n), lh = parseFloat(s.lineHeight) / parseFloat(s.fontSize) * 100, rows = [...new Set(w.map((i) => i.offsetTop))]
     pen.font = `600 100px ${s.fontFamily}`; const m = pen.measureText(w.filter((i) => i.offsetTop === rows.at(-1)).map((i) => i.textContent).join(' '))
     const deep = (rows.length - 1) * lh + (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent + m.actualBoundingBoxDescent
     return Math.max(32, (top - parseFloat(s.paddingTop) - 1.25 * parseFloat(getComputedStyle(document.body).fontSize)) / deep * 100)
-  })
-  all.forEach(([el, , key], i) => (phone.matches ? el.style.removeProperty(key) : el.style.setProperty(key, most[i].toFixed(1) + 'px')))
+  }
+  const set = (list) => { const m = list.map(most); list.forEach(([el, , key], i) => el.style.setProperty(key, m[i].toFixed(1) + 'px')) }
+  // two short lines stand larger than one long one, except in a low window: measure both and keep the larger
+  flat(() => true); set(two); const one = sizes(); flat(() => false); set(all); const both = sizes()
+  if (one.some((v, i) => v > both[i] * 1.03)) { flat((i) => one[i] > both[i] * 1.03); set(two) }
 }
 settle(); document.fonts.ready.then(() => again())
 let turn = 0
@@ -260,7 +265,6 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
   for (const t of ['pointerup', 'pointercancel']) grip.addEventListener(t, () => (from = null))
   const walk = $('.walk', s)
   for (const b of bodies) b.addEventListener('click', () => { now = b.dataset.dog; show(); if (phone.matches) walk.scrollTo({ left: 0, behavior: quiet.matches ? 'auto' : 'smooth' }) })
-  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); for (const i of $$('.fig img', s)) i.src = i.dataset.src } }, { rootMargin: '150% 0px' }).observe(s)
   show(true)
 }
 
@@ -283,6 +287,9 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
   })
   new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); setTimeout(() => smile('moo-ping', turnNo), 700) } }, { threshold: .35 }).observe(s)
 }
+
+// Safari fetches a lazy picture only once it is on the screen: the last three screens get theirs one and a half screens before
+for (const s of $$('#line, #fit, #all')) new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); for (const i of $$('img', s)) { if (i.dataset.src) i.src = i.dataset.src; i.loading = 'eager' } }, { rootMargin: '150% 0px' }).observe(s)
 
 // links inside the page slide through the walls
 for (const a of $$('a[href^="#"]')) a.addEventListener('click', (e) => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault(); history.replaceState(null, '', a.hash); t.scrollIntoView({ behavior: quiet.matches ? 'auto' : 'smooth' }) })

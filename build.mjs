@@ -4,10 +4,10 @@ import { DOGS, FIT, T, SOURCES } from './src/content.mjs'
 const P = JSON.parse(fs.readFileSync('src/pictures.json', 'utf8')), HOME = 'https://good-dogs.tenxor.sh/'
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 // Thai words that the browser's dictionary does not know or cuts in two. They stay whole at the end of a line, a number stays with its unit.
-const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว/g
+const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว|ทาวน์เฮาส์|ทุกวันนี้|ก่อนมีไร่นา|ก่อนมีเมือง|ก่อนมีตัวหนังสือ/g
 const letters = new Intl.Segmenter('th', { granularity: 'grapheme' }), keep = (s) => s.replace(WHOLE, (w) => '\u200b' + [...letters.segment(w)].map((x) => x.segment).join('\u2060') + '\u200b').replace(/(\d) (?=[ก-๙])/g, '$1\u00a0')
 const deep = (v) => (typeof v === 'string' ? keep(v) : Array.isArray(v) ? v.map(deep) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])))
-for (const k of ['why', 'not', 'balcony', 'balconyM', 'bondSub', 'foot', 'srcIntro']) T.th[k] = deep(T.th[k])
+for (const k of ['q', 'why', 'not', 'balcony', 'balconyM', 'bondSub', 'foot', 'srcIntro']) T.th[k] = deep(T.th[k])
 SOURCES.th = SOURCES.th.map(([h, p, links]) => [keep(h), keep(p), links])
 
 // Width of each name in the display type, in em. Two short lines stand larger than one long one.

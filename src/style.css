@@ -249,6 +249,21 @@ details dt{font-weight:600}
   .long h2{font-size:clamp(42px,12.4vw,64px)}
   .faces{grid-template-columns:repeat(3,1fr)}
 }
+/* a name of two words on one line, where that stands larger (app.js) */
+@media (min-aspect-ratio:4/5){
+  .name.two.flat{font-size:min(calc((var(--edge) - var(--pad))*var(--k)/var(--em1)),var(--max,99em),30svh)}
+  .two.flat .ink i{display:inline}
+}
+/* a low window: the three questions and the whole answer still stand on one screen */
+@media (min-aspect-ratio:4/5) and (max-height:760px){
+  .fit{padding-block:clamp(20px,3.6svh,28px);gap:12px;--lab:max(19px,min(2.75svh,1.74vw))}
+  .fit legend{line-height:1.3}
+  .fit label{min-height:32px}
+  fieldset+fieldset{margin-top:.5em}
+  .answer p{line-height:1.4}
+  .first-thing{margin-bottom:.45em}
+  .not{grid-template-columns:4.3em 1fr;margin-top:.75em}
+}
 /* a wide window that is too low for a full wall */
 @media (min-aspect-ratio:4/5) and (max-height:640px){
   .dog{position:relative;height:auto;min-height:100svh;padding-top:calc(56vw*.36)}
