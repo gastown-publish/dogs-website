@@ -1,6 +1,8 @@
 // Good Dogs: the portraits turn their heads, the walls carry paint, you stand in the queue, one dog fits.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
-const D = JSON.parse($('#data').textContent), quiet = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-aspect-ratio: 4/5)')
+const D = JSON.parse($('#data').textContent), quiet = matchMedia('(prefers-reduced-motion: reduce)')
+// phone: the tall photographs. stack: the words stand under the dog (a phone, a tablet, half a screen). The same limits as in style.css
+const phone = matchMedia('(max-aspect-ratio: 1/1), (max-aspect-ratio: 3/2) and (max-width: 959px)'), stack = matchMedia('(max-aspect-ratio: 3/2)')
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), fmt = () => (phone.matches ? 'tall' : 'wide')
 const say = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k])
 // one piece for each sentence: a line of its own on a wide wall, running text on the phone
@@ -54,7 +56,12 @@ void main(){
 }`
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 const pictures = new Map()
-const picture = (url) => pictures.get(url) || pictures.set(url, new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = () => { pictures.delete(url); no(new Error(url)) }; i.src = url })).get(url)
+const picture = (url, rank = 'high') => pictures.get(url) || pictures.set(url, new Promise((ok, no) => { const i = new Image(); i.fetchPriority = rank; i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = () => { pictures.delete(url); no(new Error(url)) }; i.src = url })).get(url)
+// What you look at is fetched at once. The pictures of the screens further down wait in one queue, six at a time, for as long as a wall in view still waits for its own.
+let open = 0, going = 0; const queue = []
+const pump = () => { while (!open && going < 6 && queue.length) { const [url, then] = queue.shift(); going++; picture(url, 'low').catch(() => {}).then(() => { going--; then?.(); pump() }) } }
+const ahead = (url, then) => { queue.push([url, then]); pump() }
+const first = (p) => { let on = true; const off = () => { if (on) { on = false; open--; pump() } }; open++; p.then(off, off); setTimeout(off, 4000); return p }
 // the calm photograph in the size that the page itself takes
 const calm = (id, f = fmt()) => `${D.base}${id}-${f}-a${f === 'tall' && innerWidth <= 360 ? '-720' : ''}.webp`
 
@@ -77,13 +84,13 @@ class Wall {
     dog.stage.insertBefore(this.canvas, $('.hold', dog.stage))
     try {
       // the photograph first, then the two files that make it move
-      dog.img.loading = 'eager'; const a = await picture(calm(dog.id, f)); if (this.key !== key) return
-      const [m, b] = await Promise.all([picture(base + '-m.webp'), picture(base + '-b.webp'), document.fonts.load('600 80px Mitr', dog.el.innerText.slice(0, 9))])
+      dog.img.loading = 'eager'; const a = await first(picture(calm(dog.id, f))); if (this.key !== key) return
+      const [m, b] = await first(Promise.all([picture(base + '-m.webp'), picture(base + '-b.webp'), document.fonts.load('600 80px Mitr', dog.el.innerText.slice(0, 9))]))
       if (this.key !== key) return
       this.put(0, a); this.put(1, b); this.put(2, m); this.f = D.dogs[dog.id][f]; this.hb = [1.5 / m.naturalWidth, 3 / m.naturalHeight]
       this.size(); this.ready = true; this.draw(); this.canvas.classList.add('on')
-      const next = scrollY > 0 && dogs[dogs.indexOf(dog) + 1]; if (next) for (const k of 'mb') picture(`${D.base}${next.id}-${f}-${k}.webp`).catch(() => {})
-    } catch (e) { if (this.key === key) this.dog = null }
+      const next = scrollY > 0 && dogs[dogs.indexOf(dog) + 1]; if (next) for (const k of 'mb') ahead(`${D.base}${next.id}-${f}-${k}.webp`)
+    } catch (e) { if (this.key === key) { this.dog = null; setTimeout(look, 3000) } } // a file did not come: try again
   }
   size() {
     const r = this.dog.stage.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, phone.matches ? 2 : 1.5), c = this.canvas, w = Math.round(r.width * k), h = Math.round(r.height * k)
@@ -107,7 +114,7 @@ class Wall {
     this.f.eyes.forEach((e, i) => {
       const sx = (e[0] - this.fit[2]) / this.fit[0], sy = (e[1] - this.fit[3]) / this.fit[1], X = r.left + (fl ? 1 - sx : sx) * r.width, Y = r.top + sy * r.height
       let x = 0, y = 0
-      if (hand) { x = (hand.x - X) / far; y = (hand.y - Y) / far } else if (phone.matches) y = clamp((innerHeight * .5 - Y) / (innerHeight * .55), -1, 1)
+      if (hand) { x = (hand.x - X) / far; y = (hand.y - Y) / far } else if (stack.matches) y = clamp((innerHeight * .5 - Y) / (innerHeight * .55), -1, 1)
       const l = Math.max(1, Math.hypot(x, y)); x = x / l * (fl ? -1 : 1); y /= l
       const g = d.g; g[i * 2] += (x - g[i * 2]) * ease; g[i * 2 + 1] += (y - g[i * 2 + 1]) * ease; rest += Math.abs(x - g[i * 2]) + Math.abs(y - g[i * 2 + 1])
     })
@@ -193,11 +200,11 @@ let queued = 0
 const look = () => { if (!queued) queued = requestAnimationFrame(place) }
 function place() {
   queued = 0; const vh = innerHeight, tops = dogs.map((d) => d.el.getBoundingClientRect()), seen = []
-  const o = dogs[0], down = phone.matches ? 0 : clamp(scrollY / (vh * .62), 0, 1)
+  const o = dogs[0], down = stack.matches ? 0 : clamp(scrollY / (vh * .62), 0, 1)
   if (o.wipe !== down) { o.wipe = down; o.el.classList.toggle('told', down > .5); wake() }
-  dogs.forEach((d, i) => { const r = tops[i], next = tops[i + 1]?.top ?? Infinity, a = Math.max(0, r.top), b = Math.min(vh, r.bottom, phone.matches ? Infinity : next); if (b - a > vh * .04) seen.push([b - a, d]); if (phone.matches) d.ty = clamp((r.top - vh * .1) / vh, -1, 1) * .8 })
+  dogs.forEach((d, i) => { const r = tops[i], next = tops[i + 1]?.top ?? Infinity, a = Math.max(0, r.top), b = Math.min(vh, r.bottom, stack.matches ? Infinity : next); if (b - a > vh * .04) seen.push([b - a, d]); if (stack.matches) d.ty = clamp((r.top - vh * .1) / vh, -1, 1) * .8 })
   // the wall in view first, then the ones that come next
-  const low = seen.at(-1)?.[1]; if (low && here(low.img)) for (const d of dogs.slice(dogs.indexOf(low) + 1).slice(0, scrollY > 0 ? 3 : 2)) d.img.loading = 'eager'
+  const low = seen.at(-1)?.[1]; if (low && here(low.img)) for (const d of dogs.slice(dogs.indexOf(low) + 1).slice(0, scrollY > 0 ? 3 : 2)) if (!d.soon) { d.soon = true; ahead(calm(d.id), () => (d.img.loading = 'eager')) }
   if (!walls) { for (const [, d] of seen) d.plain(); return } // ready before the hand comes
   seen.sort((a, b) => b[0] - a[0]); const want = seen.slice(0, walls.length).map((s) => s[1])
   for (const d of want) if (!walls.some((w) => w.dog === d)) walls.find((w) => !want.includes(w.dog))?.show(d)
@@ -209,7 +216,7 @@ const pen = document.createElement('canvas').getContext('2d')
 function settle() {
   const all = dogs.flatMap((d) => $$('.name', d.stage).map((n) => { const head = n.classList.contains('head'); return [d.el, n, head ? '--maxh' : '--max', $(head ? '.first' : '.text', d.el).offsetTop] })), two = all.filter(([, n]) => n.classList.contains('two'))
   const flat = (on) => two.forEach(([, n], i) => n.classList.toggle('flat', on(i))), sizes = () => two.map(([, n]) => parseFloat(getComputedStyle(n).fontSize))
-  if (phone.matches) { for (const [el, , key] of all) el.style.removeProperty(key); return flat(() => false) }
+  if (stack.matches) { for (const [el, , key] of all) el.style.removeProperty(key); return flat(() => false) }
   const most = ([, n, , top]) => {
     const s = getComputedStyle($('.ink', n)), w = $$('i', n), lh = parseFloat(s.lineHeight) / parseFloat(s.fontSize) * 100, rows = [...new Set(w.map((i) => i.offsetTop))]
     pen.font = `600 100px ${s.fontFamily}`; const m = pen.measureText(w.filter((i) => i.offsetTop === rows.at(-1)).map((i) => i.textContent).join(' '))
@@ -227,7 +234,7 @@ const again = () => { cancelAnimationFrame(turn); turn = requestAnimationFrame((
 new ResizeObserver(again).observe(document.body); addEventListener('resize', again); document.addEventListener('appearance:change', again)
 phone.addEventListener('change', () => { for (const w of walls || []) if (w.dog) w.show(w.dog); for (const d of dogs) { d.glad?.remove(); d.glad = null; d.el.classList.remove('both') } })
 // a wall that lies under the next one comes back when the keyboard reaches it
-document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.dog'); if (!el || phone.matches || !e.target.matches(':focus-visible')) return; const i = dogs.findIndex((d) => d.el === el), next = dogs[i + 1]?.el.getBoundingClientRect().top ?? 1e9; if (next < innerHeight * .8) scrollTo({ top: i ? el.previousElementSibling.getBoundingClientRect().top + scrollY : 0 }) })
+document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.dog'); if (!el || stack.matches || !e.target.matches(':focus-visible')) return; const i = dogs.findIndex((d) => d.el === el), next = dogs[i + 1]?.el.getBoundingClientRect().top ?? 1e9; if (next < innerHeight * .8) scrollTo({ top: i ? el.previousElementSibling.getBoundingClientRect().top + scrollY : 0 }) })
 
 /* ---------- stand next to me ----------
    One centimetre is the same for you and for every dog. The dog you pick steps up to you, and the arm turns at the
@@ -247,7 +254,7 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     const [hx] = point(f, cm, t, c)
     s.classList.toggle('live', !!live); out.textContent = cm; s.style.setProperty('--you', cm); s.style.setProperty('--turn', t.toFixed(2) + 'deg'); s.style.setProperty('--wrist', bend(t).toFixed(2) + 'deg')
     for (const g of figs) g.hidden = g.dataset.pose !== pose
-    grip.hidden = pose === 'crouch'; const room = phone.matches ? total : Math.max(total, row.clientWidth / unit())
+    grip.hidden = pose === 'crouch'; const room = stack.matches ? total : Math.max(total, row.clientWidth / unit())
     // the queue closes up behind the one who stepped forward
     let x = hx - b.w * b.head[0]; const mine = x, wide = (e) => D.dogs[e.dataset.dog].body.w, rest = bodies.filter((e) => e.dataset.dog !== now), last = wide(rest.at(-1)); x += Math.max(b.w * .93, 62)
     // and always ends at the right margin, however far down the hand had to go
@@ -258,13 +265,13 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     let i = at.findIndex((v) => d.cm / cm < v); if (i < 0) i = 7
     write(reach, [...say(D.say.reach, { n: d.name, c: String(d.cm), p: D.t.parts[i] }).split('|'), D.t.hand[down][d.she ? 1 : 0]])
   }
-  input.addEventListener('input', () => show(true)); addEventListener('resize', () => show(true))
+  input.addEventListener('input', () => show(true)); for (const t of ['resize', 'pageshow']) addEventListener(t, () => show(true))
   // or take yourself by the head and pull
   let from = null; grip.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; e.preventDefault(); grip.setPointerCapture(e.pointerId); from = [e.clientY, +input.value] })
   grip.addEventListener('pointermove', (e) => { if (from) { input.value = from[1] + (from[0] - e.clientY) / unit(); show(true) } })
   for (const t of ['pointerup', 'pointercancel']) grip.addEventListener(t, () => (from = null))
   const walk = $('.walk', s)
-  for (const b of bodies) b.addEventListener('click', () => { now = b.dataset.dog; show(); if (phone.matches) walk.scrollTo({ left: 0, behavior: quiet.matches ? 'auto' : 'smooth' }) })
+  for (const b of bodies) b.addEventListener('click', () => { now = b.dataset.dog; show(); if (stack.matches) walk.scrollTo({ left: 0, behavior: quiet.matches ? 'auto' : 'smooth' }) })
   show(true)
 }
 
@@ -274,8 +281,9 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
   form.addEventListener('submit', (e) => e.preventDefault())
   if (!here(img)) { s.classList.add('wait'); img.addEventListener('load', () => { if (!turnNo) s.classList.remove('wait') }, { once: true }) }
   const smile = (id, n) => picture(`${D.base}${id}-${fmt()}-b.webp`).then((i) => { if (n !== turnNo) return; glad.src = i.src; requestAnimationFrame(() => s.classList.add('glad-now')) }).catch(() => {})
+  const read = () => [0, 1, 2].map((i) => new FormData(form).get('q' + i)).join(''); let shown = $$('[checked]', form).map((i) => i.value).join('')
   form.addEventListener('change', async () => {
-    const key = [0, 1, 2].map((i) => new FormData(form).get('q' + i)).join(''), [take, leave, why] = D.fit[key], a = D.dogs[take], b = D.dogs[leave], n = ++turnNo
+    const key = (shown = read()), [take, leave, why] = D.fit[key], a = D.dogs[take], b = D.dogs[leave], n = ++turnNo
     s.classList.remove('glad-now')
     $('.take', ans).textContent = say(D.say.take, { n: a.name }); $('.why', ans).textContent = D.t.why[take]; $('.not h3', ans).textContent = say(D.say.leave, { n: b.name }); $('.not p', ans).textContent = D.t.not[why][leave]; $('.not img', ans).src = `${D.base}${leave}-face-a.webp`
     const f = $('.first-thing', ans), bal = key[0] === '0' && key[2] === '2'; f.hidden = !bal; if (bal) f.textContent = a.she ? D.t.balcony : D.t.balconyM
@@ -285,11 +293,21 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     src[0].srcset = `${D.base}${take}-tall-a-720.webp`; src[1].srcset = `${D.base}${take}-tall-a.webp`; img.src = `${D.base}${take}-wide-a.webp`; img.alt = a.alt
     await img.decode().catch(() => {}); if (n !== turnNo) return; s.classList.remove('wait'); setTimeout(() => smile(take, n), 420)
   })
-  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); setTimeout(() => smile('moo-ping', turnNo), 700) } }, { threshold: .35 }).observe(s)
+  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); setTimeout(() => { if (!turnNo) smile('moo-ping', 0) }, 700) } }, { threshold: .35 }).observe(s)
+  phone.addEventListener('change', () => { if (s.classList.contains('glad-now')) { s.classList.remove('glad-now'); smile(s.dataset.dog, turnNo) } })
+  // after "back" or a reload some browsers tick the old answers again: the dog follows them
+  const same = () => { if (read() !== shown) form.dispatchEvent(new Event('change')) }; same(); addEventListener('pageshow', same)
 }
 
-// Safari fetches a lazy picture only once it is on the screen: the last three screens get theirs one and a half screens before
-for (const s of $$('#line, #fit, #all')) new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); for (const i of $$('img', s)) { if (i.dataset.src) i.src = i.dataset.src; i.loading = 'eager' } }, { rootMargin: '150% 0px' }).observe(s)
+/* ---------- the pictures of the last three screens ----------
+   Safari would fetch them only once they are on the screen. They join the queue one and a half screens before, in the
+   order in which you meet them: you and the dog beside you, the other dogs, then what shows only after a tap. */
+for (const s of $$('#line, #fit, #all')) {
+  const rank = (i) => (i.matches('.glad, .fig[hidden] *') ? 2 : i.matches('.fig *, [aria-pressed=true] *') ? 0 : 1), list = $$('img', s).sort((a, b) => rank(a) - rank(b))
+  const put = (i) => { if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src } i.loading = 'eager' }
+  const near = (far, go) => new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); list.forEach(go) } }, { rootMargin: far + '% 0px' }).observe(s)
+  near(150, (i) => { const url = i.closest('picture') ? calm(s.dataset.dog) : i.dataset.src || i.getAttribute('src'); if (!url.startsWith('data:')) ahead(url, () => put(i)) }); near(0, put)
+}
 
 // links inside the page slide through the walls
 for (const a of $$('a[href^="#"]')) a.addEventListener('click', (e) => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault(); history.replaceState(null, '', a.hash); t.scrollIntoView({ behavior: quiet.matches ? 'auto' : 'smooth' }) })

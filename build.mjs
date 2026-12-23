@@ -2,12 +2,14 @@
 import fs from 'node:fs'
 import { DOGS, FIT, T, SOURCES } from './src/content.mjs'
 const P = JSON.parse(fs.readFileSync('src/pictures.json', 'utf8')), HOME = 'https://good-dogs.tenxor.sh/'
+// which windows take the tall photographs: the same limits as in src/style.css and src/app.js
+const TALL = '(max-aspect-ratio: 1/1), (max-aspect-ratio: 3/2) and (max-width: 959px)', SMALL = '(max-aspect-ratio: 1/1) and (max-width: 360px)', TALLER = '(max-aspect-ratio: 1/1) and (min-width: 361px), (max-aspect-ratio: 3/2) and (min-width: 361px) and (max-width: 959px)', WIDE = '(min-aspect-ratio: 3001/2000), (min-aspect-ratio: 1001/1000) and (min-width: 960px)'
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 // Thai words that the browser's dictionary does not know or cuts in two. They stay whole at the end of a line, a number stays with its unit.
-const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว|ทาวน์เฮาส์|ทุกวันนี้|ก่อนมีไร่นา|ก่อนมีเมือง|ก่อนมีตัวหนังสือ/g
+const WHOLE = /ลาบราดอร์|บูลด็อก|พุดเดิ้ล|คอนโด|ไรเดอร์|เอไอ|ปั๊ก|หมูปิ้ง|ดินแดน|ตัดสินใจ|ข้อเสีย|ความร้อน|ความสุข|ความเห็น|ความสูง|น้ำหนัก|ลมแดด|เก่าแก่|แปลกหน้า|ตะวันออก|คำแนะนำ|งานวิจัย|หมาในภาพ|สหราชอาณาจักร|น้อยหนึ่ง|หนักราว|สูงราว|ทาวน์เฮาส์|กลับ|บอก|ทุกวันนี้|ก่อนมีไร่นา|ก่อนมีเมือง|ก่อนมีตัวหนังสือ/g
 const letters = new Intl.Segmenter('th', { granularity: 'grapheme' }), keep = (s) => s.replace(WHOLE, (w) => '\u200b' + [...letters.segment(w)].map((x) => x.segment).join('\u2060') + '\u200b').replace(/(\d) (?=[ก-๙])/g, '$1\u00a0')
 const deep = (v) => (typeof v === 'string' ? keep(v) : Array.isArray(v) ? v.map(deep) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])))
-for (const k of ['q', 'why', 'not', 'balcony', 'balconyM', 'bondSub', 'foot', 'srcIntro']) T.th[k] = deep(T.th[k])
+for (const k of ['q', 'why', 'not', 'balcony', 'balconyM', 'bondSub', 'bondTap', 'foot', 'srcIntro']) T.th[k] = deep(T.th[k])
 SOURCES.th = SOURCES.th.map(([h, p, links]) => [keep(h), keep(p), links])
 
 // Width of each name in the display type, in em. Two short lines stand larger than one long one.
@@ -15,8 +17,8 @@ const NAME = {
   en: { 'moo-ping': [['Moo', 'Ping'], 2.145, 4.496], charlie: [['Charlie'], 3.544], max: [['Max'], 2.017], bella: [['Bella'], 2.451], pangpang: [['Pang', 'pang'], 2.469, 4.933], mek: [['Mek'], 1.961], mochi: [['Mochi'], 2.861], samli: [['Samli'], 2.63], oliang: [['Oliang'], 3.189], 'cha-yen': [['Cha', 'Yen'], 1.935, 4.167], lucky: [['Lucky'], 2.921], tofu: [['Tofu'], 2.299] },
   th: { 'moo-ping': [['หมูปิ้ง'], 2.494], charlie: [['ชาร์ลี'], 2.216], max: [['แม็กซ์'], 2.487], bella: [['เบลล่า'], 2.672], pangpang: [['ปังปัง'], 2.512], mek: [['เมฆ'], 1.57], mochi: [['โมจิ'], 1.593], samli: [['สำลี'], 1.705], oliang: [['โอเลี้ยง'], 3.165], 'cha-yen': [['ชาเย็น'], 2.636], lucky: [['ลัคกี้'], 1.891], tofu: [['เต้าหู้'], 2.047] }
 }
-// ox: which part of the wide picture stays when the window is narrower than the picture. k: how far the name goes behind the dog.
-const LOOK = { 'moo-ping': [0, 1.3], charlie: [.2, 1.38], max: [.2, 1.2], bella: [.2, 1.16], pangpang: [0, 1.2], mek: [.1, 1.08], mochi: [0, 1.1], samli: [.2, 1.14], oliang: [0, 1.12], 'cha-yen': [0, 1.16], lucky: [0, 1.16], tofu: [0, 1.2] }
+// ox: which part of the wide picture stays when the window is narrower than the picture. k: how far the name goes behind the dog, the third number is for two words on one line.
+const LOOK = { 'moo-ping': [0, 1.3, 1.07], charlie: [.2, 1.38], max: [.2, 1.2], bella: [.2, 1.16], pangpang: [0, 1.2, 1.06], mek: [.1, 1.08], mochi: [0, 1.1], samli: [.2, 1.14], oliang: [0, 1.12], 'cha-yen': [0, 1.16, 1.16], lucky: [0, 1.16], tofu: [0, 1.2] }
 
 // Where the name of the chosen dog starts over its back, as a share of its length, between the head and the tail.
 const TAG = { 'moo-ping': .31, pangpang: .36, oliang: .36 }
@@ -37,16 +39,16 @@ function hairs(id, level) {
 function page(L) {
   const t = T[L], up = L === 'en' ? '' : '../', A = up + 'assets/', D = A + 'dogs/', byId = Object.fromEntries(DOGS.map((d) => [d.id, d]))
   const words = (list) => list.map((w) => `<i>${w}</i>`).join(list[0] === 'Pang' ? '' : ' ')
-  const picture = (d, eager) => `<picture><source media="(max-aspect-ratio: 4/5) and (max-width: 360px)" srcset="${D}${d.id}-tall-a-720.webp" width="720" height="1080"><source media="(max-aspect-ratio: 4/5)" srcset="${D}${d.id}-tall-a.webp" width="1024" height="1536"><img src="${D}${d.id}-wide-a.webp" width="${P[d.id].wide.w}" height="${P[d.id].wide.h}" alt="${esc(d[L].alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" draggable="false"></picture>`
+  const picture = (d, eager) => `<picture><source media="${SMALL}" srcset="${D}${d.id}-tall-a-720.webp" width="720" height="1080"><source media="${TALL}" srcset="${D}${d.id}-tall-a.webp" width="1024" height="1536"><img src="${D}${d.id}-wide-a.webp" width="${P[d.id].wide.w}" height="${P[d.id].wide.h}" alt="${esc(d[L].alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" draggable="false"></picture>`
   const vars = (d) => {
-    const w = P[d.id].wide, m = P[d.id].tall, [ls, em, one] = NAME[L][d.id], [ox, k] = LOOK[d.id]
-    return `${L === 'en' && d.id === 'pangpang' ? '--cap:30.45;' : ''}${L === 'th' && d.id === 'tofu' ? '--dip:.25em;' : ''}--ww:${w.wall};--wt:${m.wall};--paint:${d.paint};--xl:${w.e1};--xb:${w.e2};--hx:${w.hx};--lx:${w.lx};--ox:${ox};--k:${L === 'th' ? Math.min(k, 1.03) : k};--em:${em};--em1:${one || em};--ear:${m.top};--mw:url(/assets/dogs/${d.id}-wide-w.webp);--mt:url(/assets/dogs/${d.id}-tall-w.webp);--nw:url(/assets/dogs/${d.id}-wide-v.webp);--nt:url(/assets/dogs/${d.id}-tall-v.webp)`
+    const w = P[d.id].wide, m = P[d.id].tall, [ls, em, one] = NAME[L][d.id], [ox, k, k1] = LOOK[d.id]
+    return `${L === 'en' && d.id === 'pangpang' ? '--cap:30.45;' : ''}${L === 'th' && d.id === 'tofu' ? '--dip:.25em;' : ''}--ww:${w.wall};--wt:${m.wall};--paint:${d.paint};--xl:${w.e1};--xb:${w.e2};--hx:${w.hx};--lx:${w.lx};--ox:${ox};--k:${L === 'th' ? Math.min(k, 1.03) : k};${one ? `--k1:${k1};` : ''}--em:${em};--em1:${one || em};--ear:${m.top};--mw:url(/assets/dogs/${d.id}-wide-w.webp);--mt:url(/assets/dogs/${d.id}-tall-w.webp);--nw:url(/assets/dogs/${d.id}-wide-v.webp);--nt:url(/assets/dogs/${d.id}-tall-v.webp)`
   }
   // Thai breaks only where the sentence breathes
-  const phrases = (s) => (L === 'th' ? s.split(' ').map((w) => `<span class="nb">${w}</span>`).join(' ') : s), calm = (s) => phrases(esc(s))
-  const whole = (s) => (L === 'th' ? keep(esc(s)) : esc(s)).replace(/([\d.]+) (to|ถึง) ([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2\u00a0$3\u00a0$4').replace(/([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2').replace(/(about|About|ราว|สูง|หนัก) (?=\d)/g, '$1\u00a0')
+  const own = (s) => (L === 'th' ? keep(esc(s)) : esc(s)), phrases = (s) => (L === 'th' ? s.split(' ').map((w) => `<span class="nb">${w}</span>`).join(' ') : s), calm = (s) => phrases(own(s))
+  const whole = (s) => own(s).replace(/([\d.]+) (to|ถึง) ([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2\u00a0$3\u00a0$4').replace(/([\d.]+) (cm|kg|ซม\.|กก\.)/g, '$1\u00a0$2').replace(/(about|About|ราว|สูง|หนัก) (?=\d)/g, '$1\u00a0')
   const facts = (d) => `<dl>${['size', 'walk', 'heat', 'hair'].map((k) => `<div><dt>${t.f[k]}</dt><dd>${phrases(whole(d[L][k]))}</dd></div>`).join('')}</dl>${hairs(d.id, d.hair)}`
-  const text = (d, again = '') => `<div class="text">${again}<p class="breed">${esc(d[L].breed)}</p>${d[L].lines.map((l) => `<p class="line">${calm(l)}</p>`).join('')}${facts(d)}</div>`
+  const text = (d, again = '') => `<div class="text">${again}<p class="breed">${own(d[L].breed)}</p>${d[L].lines.map((l) => `<p class="line">${calm(l)}</p>`).join('')}${facts(d)}</div>`
   const hold = (d) => `<button class="hold" type="button" aria-pressed="false" aria-label="${esc(t.holdName(d[L].name))}"><span>${t.holdShort}</span></button>`
   const name = (d) => `<h2 class="name${NAME[L][d.id][0].length > 1 ? ' two' : ''}" aria-label="${d[L].name}"><span class="ink">${words(NAME[L][d.id][0])}</span></h2>`
   const first = DOGS[0], rest = DOGS.slice(1)
@@ -55,7 +57,7 @@ function page(L) {
   const dogs = `<section class="dog open" data-dog="${first.id}" style="${vars(first)};--emh:${L === 'en' ? 3.908 : 2.345};--emm:${L === 'en' ? 5.41 : 5.36}">
 <div class="stage">${picture(first, true)}<h1 class="name head"><span class="ink">${head}</span></h1>${name(first)}${hold(first)}</div>
 <div class="first"><p>${calm(t.sub)}</p><button class="act" type="button" data-hold>${t.hold}</button></div>
-${text(first, `<p class="again" aria-hidden="true">${first[L].name}</p>`)}
+${text(first, `<p class="again" aria-hidden="true">${own(first[L].name)}</p>`)}
 </section><div class="stay" id="${first.id}"></div>
 ${rest.map((d, i) => `<a class="at" id="${d.id}"></a><section class="dog${i % 2 ? '' : ' flip'}" data-dog="${d.id}" style="${vars(d)}">
 <div class="stage">${picture(d)}${name(d)}${hold(d)}</div>
@@ -110,7 +112,7 @@ ${t.q.map(([q, o], i) => `<fieldset><legend>${q}</legend>${o.map((l, j) => `<lab
 <meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${HOME}assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${A}nose.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="${A}fonts/mitr-600-${sub}.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="${A}fonts/anuphan-${sub}.woff2" crossorigin>
-<link rel="preload" as="image" media="(max-aspect-ratio: 4/5) and (max-width: 360px)" href="${D}moo-ping-tall-a-720.webp" fetchpriority="high"><link rel="preload" as="image" media="(max-aspect-ratio: 4/5) and (min-width: 361px)" href="${D}moo-ping-tall-a.webp" fetchpriority="high"><link rel="preload" as="image" media="(min-aspect-ratio: 4/5)" href="${D}moo-ping-wide-a.webp" fetchpriority="high">
+<link rel="preload" as="image" media="${SMALL}" href="${D}moo-ping-tall-a-720.webp" fetchpriority="high"><link rel="preload" as="image" media="${TALLER}" href="${D}moo-ping-tall-a.webp" fetchpriority="high"><link rel="preload" as="image" media="${WIDE}" href="${D}moo-ping-wide-a.webp" fetchpriority="high">
 <link rel="stylesheet" href="${A}style.css">
 <script type="application/json" id="data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 <script type="module" src="${A}app.js"></script><script defer src="${up}appearance/config.js"></script><script defer src="${up}appearance/launcher.js"></script>

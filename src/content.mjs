@@ -113,7 +113,7 @@ export const T = {
     reach: (n, cm, p) => `${n} is ${cm} cm at the shoulder.|That is ${p}.`,
     hand: [['Your hand lies on his head.', 'Your hand lies on her head.'], ['For him you crouch.', 'For her you crouch.'], ['Bend down a little.', 'Bend down a little.']],
     parts: ['above your ankle', 'halfway up your shin', 'just below your knee', 'level with your knee', 'just above your knee', 'halfway up your thigh', 'level with your hip', 'level with your waist'],
-    who: 'Who fits my life?', q: [['I live in', ['a condo', 'a townhouse', 'a house with a garden']], ['I can walk', ['half an hour a day', 'an hour a day', 'two hours a day']], ['At 35 degrees the dog is', ['in the air conditioning', 'by the fan', 'outside in the shade']]],
+    who: 'Who fits my life?', q: [['My home is', ['a condo', 'a townhouse', 'a house and garden']], ['Every day I can walk', ['half an hour', 'an hour', 'two hours']], ['At 35 degrees the dog is', ['in the air con', 'by the fan', 'out in the shade']]],
     take: (n) => `Take ${n}.`, leave: (n) => `Not ${n}.`, see: (n) => `Look ${n} in the eye again`,
     why: {
       'cha-yen': 'A flat is fine for a Toy Poodle, and she hardly loses a hair. The catch: that coat needs a brush every single day, and she has opinions about the doorbell.',
@@ -150,7 +150,7 @@ export const T = {
     reach: (n, cm, p) => `${n}สูง ${cm} ซม. วัดที่ไหล่|${p}`,
     hand: [['มือวางบนหัวได้พอดี', 'มือวางบนหัวได้พอดี'], ['ตัวนี้ต้องนั่งยองๆ ลงไปหา', 'ตัวนี้ต้องนั่งยองๆ ลงไปหา'], ['ก้มลงไปอีกนิด', 'ก้มลงไปอีกนิด']],
     parts: ['อยู่เหนือข้อเท้าคุณนิดเดียว', 'อยู่กลางหน้าแข้งของคุณ', 'อยู่ใต้เข่าคุณนิดเดียว', 'เท่ากับเข่าของคุณพอดี', 'อยู่เหนือเข่าคุณนิดเดียว', 'อยู่กลางต้นขาของคุณ', 'อยู่ระดับสะโพกของคุณ', 'อยู่ระดับเอวของคุณ'],
-    who: 'ตัวไหนเข้ากับชีวิตฉัน', q: [['ฉันอยู่', ['คอนโด', 'ทาวน์เฮาส์', 'บ้านที่มีสวน']], ['ฉันพาเดินได้', ['วันละครึ่งชั่วโมง', 'วันละหนึ่งชั่วโมง', 'วันละสองชั่วโมง']], ['ตอนอากาศ 35 องศา หมาจะอยู่', ['ในห้องแอร์', 'หน้าพัดลม', 'นอกบ้านในร่ม']]],
+    who: 'ตัวไหนเข้ากับชีวิตฉัน', q: [['ฉันอยู่', ['คอนโด', 'ทาวน์เฮาส์', 'บ้านที่มีสวน']], ['ทุกวันฉันพาเดินได้', ['ครึ่งชั่วโมง', 'หนึ่งชั่วโมง', 'สองชั่วโมง']], ['ตอนอากาศ 35 องศา หมาจะอยู่', ['ในห้องแอร์', 'หน้าพัดลม', 'นอกบ้านในร่ม']]],
     take: (n) => `เลือก${n}`, leave: (n) => `อย่าเลือก${n}`, see: (n) => `กลับไปสบตา${n}อีกครั้ง`,
     why: {
       'cha-yen': 'ทอย พุดเดิ้ล อยู่คอนโดได้สบาย และแทบไม่มีขนร่วง ข้อเสียคือต้องแปรงขนทุกวันไม่มีวันหยุด และเธอมีความเห็นกับเสียงกริ่งประตูทุกครั้ง',

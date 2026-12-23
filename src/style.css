@@ -133,30 +133,31 @@ span.arm>.arm{position:absolute;transform:rotate(var(--turn));transition:transfo
 .measure{position:absolute;z-index:5;left:0;bottom:calc(var(--u)*var(--mc,50));width:calc(var(--u)*var(--mx,100));border-top:3px dashed #fff;pointer-events:none}
 
 /* who fits */
-.fit{--wall:var(--ww);--edge:calc(var(--pw)*var(--xl) - (var(--pw) - 100vw)*var(--ox));--low:calc(var(--pw)*var(--xb) - (var(--pw) - 100vw)*var(--ox));position:relative;z-index:1;min-height:100svh;background:var(--wall);color:var(--paint);padding:clamp(40px,6svh,80px) var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:26px;overflow:clip}
-.fit .stage{pointer-events:none;left:var(--go);-webkit-mask:linear-gradient(90deg,#0000,#000 9%);mask:linear-gradient(90deg,#0000,#000 9%)}
+.fit{--wall:var(--ww);--edge:calc(var(--pw)*var(--xl) - (var(--pw) - 100vw)*var(--ox));--low:calc(var(--pw)*var(--xb) - (var(--pw) - 100vw)*var(--ox));position:relative;z-index:1;min-height:100svh;background:var(--wall);color:var(--paint);padding:clamp(20px,3.8svh,80px) var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow:clip}
+.fit .stage{pointer-events:none;top:auto;left:var(--go);height:min(100%,56.3vw);-webkit-mask:linear-gradient(90deg,#0000,#000 9%);mask:linear-gradient(90deg,#0000,#000 9%)}
 .fit form,.answer{position:relative;z-index:2;width:var(--col)}
 .fit form{width:calc(var(--form)*1.09)}
-.fit h2{font-size:calc(var(--form)*.127);line-height:1;margin-bottom:.46em;white-space:nowrap}
+.fit h2{font-size:calc(var(--lab)*2.2);line-height:1;margin-bottom:.46em;white-space:nowrap}
 :lang(th) .fit h2{line-height:1.12}
-.fit legend{padding:0;font-size:1.06em}
+.fit legend{padding:0;font-size:1.06em;line-height:1.4}
 fieldset{display:block}
-fieldset+fieldset{margin-top:.67em}
+fieldset+fieldset{margin-top:.6em}
 .fit label{position:relative;display:inline-flex;align-items:center;min-height:max(36px,1.62em);margin-right:.66em;cursor:pointer;font:600 var(--lab)/1.2 var(--display)}
 .fit input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .fit label span{border-bottom:4px solid transparent;opacity:.86}
 .fit label:hover span{border-color:color-mix(in srgb,currentColor 40%,transparent)}
 .fit input:checked+span{border-color:currentColor;opacity:1}
 .fit input:focus-visible+span{outline:3px solid currentColor;outline-offset:4px}
-.fit{--verb:2.72;--ox:0!important;--lab:max(20px,min(2.75svh,1.74vw));--form:calc(var(--lab)*17.3);--go:max(0px,calc(var(--pad) + var(--form) + 14px - var(--pw)*var(--hx)));--col:min(calc(var(--base)*26.67),calc(var(--pw)*var(--lx) + var(--go) - var(--pad) - 16px))}
+.fit{--pw:100vw;--verb:2.72;--ox:0!important;--lab:max(19px,min(2.75svh,1.74vw));--form:calc(var(--lab)*17.3);--go:max(0px,calc(var(--pad) + var(--form) + 14px - var(--pw)*var(--hx)));--col:min(calc(var(--base)*26.67),calc(var(--pw)*var(--lx) + var(--go) - var(--pad) - 16px))}
 :lang(th) .fit{--verb:2.4}
-.take{font-size:min(calc(var(--col)/(var(--em1) + var(--verb))),calc(var(--base)*5.33));line-height:1;margin-bottom:.34em;white-space:nowrap}
-:lang(th) .take{line-height:1.3;margin-bottom:.1em}
-.first-thing{font-weight:600;margin-bottom:.7em}
-.not{display:grid;grid-template-columns:5.1em 1fr;gap:.9em;margin-top:1.1em;align-items:center}
+.take{font-size:min(calc(var(--col)/(var(--em1) + var(--verb))),calc(var(--base)*5.33),11.5svh);line-height:1;margin-bottom:.3em;white-space:nowrap}
+:lang(th) .take{line-height:1.2;margin-bottom:.1em}
+.answer p{line-height:1.45}
+.first-thing{font-weight:600;margin-bottom:.4em}
+.not{display:grid;grid-template-columns:5.1em 1fr;gap:.9em;margin-top:1em;align-items:center}
 .not img{width:100%;height:auto}
 .not h3{font-size:1.333em;margin-bottom:.25em}
-.not p{font-size:.94em;line-height:1.42}
+.answer .not p{font-size:.94em;line-height:1.42}
 
 /* all twelve */
 .all{position:relative;z-index:1;background:var(--paper);color:var(--ink)}
@@ -183,49 +184,25 @@ details dt{font-weight:600}
 .end a{display:inline-flex;min-height:44px;align-items:center;font-weight:600}
 .dog .line{font-size:1.32em}
 
-/* phone: the dog looks over a ledge, the words are on the ledge */
-@media (max-aspect-ratio:4/5){
-  br.m{display:inline}br.d{display:none}
-  .dog{--wall:var(--wt);position:relative;height:auto;min-height:100svh;padding-bottom:44px}
+/* a window that is not wide (a phone, a tablet, half a screen): the dog looks over a ledge, the words are on the ledge.
+   --hs is the height of the photograph, --at says which part of it stays when it is cut */
+@media (max-aspect-ratio:3/2){
+  .dog{position:relative;height:auto;min-height:100svh;padding-bottom:44px}
   .stay{height:0;position:absolute;top:44svh}
   .walls{position:relative}
-  .stage{position:relative;inset:auto;height:150vw}
-  .stage img{object-position:50% 100%}
-  .stage picture::before{background:var(--st) 50% 100%/cover no-repeat;filter:blur(1.5vw)}
-  .flip .stage img,.flip .name,.flip .ink{transform:none}
-  .flip .stage picture::before{transform:scale(1.05)}
-  .name,.name.two{-webkit-mask:var(--mt) 50% 100%/cover no-repeat;mask:var(--mt) 50% 100%/cover no-repeat;font-size:min(calc((100vw - 2*var(--pad))/var(--em1)),31vw)}
-  .both.glad-now .name{-webkit-mask-image:var(--nt);mask-image:var(--nt)}
-  .ink,.flip .ink{padding:0 var(--pad);inset:calc(150vw*(var(--ear) + .024) - .785em) 0 auto;line-height:.84}
-  :lang(th) .ink{line-height:1.12;inset:calc(150vw*(var(--ear) + .02) - .925em - var(--dip,0em)) 0 auto} /* --dip: a vowel under the line stays above the fur */
-  .two .ink i{display:inline}
-  .open{padding-top:32px}
-  .open .stage{height:min(150vw,calc(100svh - 264px))}
-  .open .stage img{object-position:50% 40%}
-  .open .stage picture::before{background-position:50% 40%}
-  .open .name{-webkit-mask-position:50% 40%;mask-position:50% 40%}
-  .open .ink{inset:auto;top:calc(150vw*(var(--ear) + .024) - .785em)}
-  .head{font-size:min(calc((100vw - 2*var(--pad))/var(--emm)),21vw)}
-  .open .head .ink{top:28px;line-height:.9}
-  :lang(th) .open .head .ink{top:32px;line-height:1.1}
+  .dog .stage{position:relative;inset:auto;height:var(--hs)}
   .text,.first,.flip .text{position:relative;inset:auto;width:auto;padding:22px var(--pad) 0}
   .first{min-height:232px}
   .open .text{opacity:1;visibility:visible}
   .again{display:block;font:600 min(calc((100vw - 2*var(--pad))/var(--em1)),31vw)/1 var(--display);margin:0 0 .28em}
   :lang(th) .again{line-height:1.35;margin-bottom:.1em}
-  .first-thing{margin-top:22px}
-  .hold,.flip .hold{left:auto;right:var(--pad);bottom:-46px;margin:0}
-  .open .hold{display:none}
-  .breed{padding-right:104px;min-height:2.1em}
-  .open .breed{padding:0;min-height:0}
   .queue{--u:2.15px;min-height:0;padding-bottom:0}
   .queue .ask{display:block;height:auto;padding-top:64px}
   .tall{display:block}
   .grip{display:none}
   .wall i,.wall .high{left:0;right:0;width:auto;padding:0 0 .35em calc(var(--pad) + var(--u)*50)}
   .wall i:first-child{color:transparent}
-  .queue h2{font-size:calc((100vw - 2*var(--pad))/var(--emm));white-space:normal;margin:0}
-  :lang(th) .queue h2{line-height:1.12;margin:0}
+  .queue h2,:lang(th) .queue h2{margin:0}
   .queue .ask>p,:lang(th) .queue .ask>p{margin:12px 0 0;max-width:none;text-align:left;justify-self:auto}
   .tall{margin-top:22px}
   .queue .ask>.reach{min-height:4.05em;margin:10px 0 0;font-size:min(1.2em,5.35vw);line-height:1.35}
@@ -236,40 +213,120 @@ details dt{font-weight:600}
   .walk::-webkit-scrollbar{display:none}
   .walk::after{position:static;display:block;width:calc(var(--u)*(var(--total) + 92) + 2*var(--pad))}
   .row{position:relative;left:0;bottom:auto;display:flex;align-items:flex-end;height:calc(var(--u)*204);margin-left:var(--pad);width:calc(var(--u)*(var(--total) + 92) + var(--pad))}
-  .fit{--wall:var(--wt);display:flex;gap:0;justify-content:flex-start;padding:64px 0 48px}
+}
+/* with a mouse the line-up shows its scroll bar */
+@media (max-aspect-ratio:3/2) and (hover:hover) and (pointer:fine){
+  .walk{scrollbar-width:thin;scrollbar-color:#fff var(--deep)}
+}
+/* a square window: the wide photograph, moved until both eyes are in it */
+@media (min-aspect-ratio:1001/1000) and (max-aspect-ratio:3/2) and (min-width:960px){
+  .dog{--ox:.45!important;--hs:max(56.3vw,calc(100svh - 236px));--pw:max(100vw,calc(var(--hs)*1.777))}
+  .name:not(.head){font-size:min(calc((var(--edge) - var(--pad))*var(--k)/var(--em)),calc(var(--hs)*.36))}
+  .hold{bottom:16svh}
+}
+/* the tall photographs: phones, tablets on end, narrow windows */
+@media (max-aspect-ratio:1/1),(max-aspect-ratio:3/2) and (max-width:959px){
+  br.m{display:inline}br.d{display:none}
+  .dog,.fit{--wall:var(--wt);--hs:150vw;--at:1}
+  .open{--hs:min(150vw,calc(100svh - 264px));--at:.4;padding-top:32px}
+  .stage img{object-position:50% calc(var(--at)*100%)}
+  .stage picture::before{background:var(--st) 50% calc(var(--at)*100%)/cover no-repeat;filter:blur(1.5vw)}
+  .flip .stage img,.flip .name,.flip .ink{transform:none}
+  .flip .stage picture::before{transform:scale(1.05)}
+  .name,.name.two{-webkit-mask:var(--mt) 50% calc(var(--at)*100%)/cover no-repeat;mask:var(--mt) 50% calc(var(--at)*100%)/cover no-repeat;font-size:min(calc((100vw - 2*var(--pad))/var(--em1)),31vw)}
+  .both.glad-now .name{-webkit-mask-image:var(--nt);mask-image:var(--nt)}
+  .ink,.flip .ink{padding:0 var(--pad);inset:calc(150vw*(var(--ear) + .024) - .785em - (150vw - var(--hs))*var(--at)) 0 auto;line-height:.84}
+  :lang(th) .ink{line-height:1.12;inset:calc(150vw*(var(--ear) + .02) - .925em - var(--dip,0em) - (150vw - var(--hs))*var(--at)) 0 auto} /* --dip: a vowel under the line stays above the fur */
+  .two .ink i{display:inline}
+  .head{font-size:min(calc((100vw - 2*var(--pad))/var(--emm)),21vw)}
+  .open .head .ink{inset:28px auto auto;line-height:.9}
+  :lang(th) .open .head .ink{inset:32px auto auto;line-height:1.1}
+  .hold,.flip .hold{left:auto;right:var(--pad);bottom:-46px;margin:0}
+  .open .hold{display:none}
+  .breed{padding-right:104px;min-height:2.1em}
+  .open .breed{padding:0;min-height:0}
+  .queue h2{font-size:calc((100vw - 2*var(--pad))/var(--emm));white-space:normal}
+  :lang(th) .queue h2{line-height:1.12}
+  .fit{gap:0;justify-content:flex-start;padding:64px 0 48px}
   .fit form{order:1}.fit .stage{order:2;flex:none}.fit .answer{order:3}
   .fit form,.answer{width:auto;padding:0 var(--pad)}
-  .fit .stage{margin-top:-21vw;left:0;-webkit-mask:none;mask:none}
+  .fit .stage{position:relative;inset:auto;height:var(--hs);margin-top:-21vw;-webkit-mask:none;mask:none}
   .fit label{min-height:44px;font-size:22px}
   .fit legend{font-size:.95em}
   .fit h2{font-size:calc((100vw - 2*var(--pad))/8.6)}
+  .first-thing{margin-top:22px}
   .take{font-size:min(calc((100vw - 2*var(--pad))/(var(--em1) + var(--verb))),92px);margin-top:24px}
   .long{display:block;padding-top:88px}
   .long p{margin-top:16px}
   .long h2{font-size:clamp(42px,12.4vw,64px)}
   .faces{grid-template-columns:repeat(3,1fr)}
 }
+/* the same on a tablet or in half a screen: one dog and its words fill one window, the words stand in two columns */
+@media (max-aspect-ratio:1/1) and (min-width:600px),(max-aspect-ratio:3/2) and (min-width:600px) and (max-width:959px){
+  .dog{--hs:min(150vw,max(98vw,calc(100svh - 296px)));--at:.36}
+  .open{--hs:min(150vw,max(106vw,calc(100svh - 264px)));--at:.08}
+  .head{font-size:min(calc((100vw - 2*var(--pad))/var(--emm)),13vw)}
+  :lang(th) .head{font-size:min(calc((100vw - 2*var(--pad))/var(--emm)),17vw)}
+  .hold,.flip .hold{bottom:22px}
+  .breed{padding:0;min-height:0}
+  /* the questions, the answer and the eyes of the dog stand on one screen */
+  .fit{--hs:80vw;--at:.5;--lab:min(30px,calc((100vw - 2*var(--pad))/24));padding:52px 0 0;min-height:0}
+  .fit .answer{order:2;display:grid;grid-template-columns:1fr 1fr;gap:0 4vw;margin-top:26px}
+  .fit .stage{order:3;margin-top:6px}
+  .fit label{min-height:46px;font-size:var(--lab)}
+  .fit legend{font-size:1.06em}
+  .fit h2{font-size:calc(var(--lab)*2.5)}
+  .first-thing,.take{grid-column:1/-1;margin-top:0}
+  .take{font-size:min(calc((100vw - 2*var(--pad))/(var(--em1) + var(--verb))),96px)}
+  .not{margin-top:0;align-items:start}
+  .long h2{font-size:clamp(42px,8.6vw,96px)}
+  .faces{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-aspect-ratio:3/2) and (min-width:600px){
+  .text{columns:2;column-gap:5vw;padding-top:26px}
+  .text dl{break-before:column;margin-top:0}
+  .again{column-span:all;font-size:min(calc((100vw - 2*var(--pad))/var(--em1)),96px)}
+  .queue{--u:clamp(2.15px,.28svh,3.4px)}
+  .queue h2{font-size:var(--big);white-space:nowrap}
+}
 /* a name of two words on one line, where that stands larger (app.js) */
-@media (min-aspect-ratio:4/5){
-  .name.two.flat{font-size:min(calc((var(--edge) - var(--pad))*var(--k)/var(--em1)),var(--max,99em),30svh)}
+@media (min-aspect-ratio:3001/2000){
+  .name.two.flat{font-size:min(calc((var(--edge) - var(--pad))*var(--k1)/var(--em1)),var(--max,99em),30svh)}
   .two.flat .ink i{display:inline}
 }
+/* who fits: one row of choices for every question where the window is wide enough */
+@media (min-aspect-ratio:3001/2000) and (min-width:1240px){
+  .fit{--lab:max(19px,min(2.6svh,1.5vw));--form:calc(var(--lab)*22.4)}
+  :lang(th) .fit{--form:calc(var(--lab)*21)}
+}
 /* a low window: the three questions and the whole answer still stand on one screen */
-@media (min-aspect-ratio:4/5) and (max-height:760px){
-  .fit{padding-block:clamp(20px,3.6svh,28px);gap:12px;--lab:max(19px,min(2.75svh,1.74vw))}
+@media (min-aspect-ratio:3001/2000) and (max-height:770px),(min-width:960px) and (max-height:770px){
+  .fit{gap:14px}
   .fit legend{line-height:1.3}
   .fit label{min-height:32px}
   fieldset+fieldset{margin-top:.5em}
   .answer p{line-height:1.4}
-  .first-thing{margin-bottom:.45em}
+  .take{margin-bottom:.26em}
   .not{grid-template-columns:4.3em 1fr;margin-top:.75em}
 }
+@media (min-aspect-ratio:3001/2000) and (max-height:700px),(min-width:960px) and (max-height:700px){
+  .fit{gap:10px}
+  .fit h2{font-size:calc(var(--lab)*2.1)}
+  .fit legend{line-height:1.25}
+  .fit label{min-height:31px}
+  fieldset+fieldset{margin-top:.4em}
+  .answer p{line-height:1.38}
+  .take{margin-bottom:.22em}
+  .not{grid-template-columns:4.2em 1fr;margin-top:.7em}
+  .answer .not p{line-height:1.36}
+}
 /* a wide window that is too low for a full wall */
-@media (min-aspect-ratio:4/5) and (max-height:640px){
+@media (min-aspect-ratio:3001/2000) and (max-height:640px){
   .dog{position:relative;height:auto;min-height:100svh;padding-top:calc(56vw*.36)}
   .text,.first{position:relative;bottom:auto;left:var(--pad);padding-bottom:24px}
   .flip .text{left:auto;right:auto;margin-left:auto;margin-right:var(--pad)}
   .name:not(.head){font-size:min(calc((var(--edge) - var(--pad))*var(--k)/var(--em1)),30svh,var(--max,99em))}
+  .name.two{font-size:min(calc((var(--edge) - var(--pad))*var(--k1)/var(--em1)),30svh,var(--max,99em))}
   .two .ink i{display:inline}
   .open .first{position:absolute;bottom:calc(100% - 96.2svh);padding:0}
   .walls{position:relative}
