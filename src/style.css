@@ -239,7 +239,7 @@ details dt{font-weight:600}
   .ink,.flip .ink,.open .ink{padding:0 var(--pad);inset:calc(150vw*(var(--ear) + .024) - .785em - var(--cut)) 0 auto;line-height:.84}
   :lang(th) .ink{line-height:1.12;inset:calc(150vw*(var(--ear) + .02) - .925em - var(--dip,0em) - var(--cut)) 0 auto} /* --dip: a vowel under the line stays above the fur */
   .two .ink i{display:inline}
-  .head{--tip:calc(150vw*var(--ear) - var(--cut));--tall:1.49;font-size:max(22px,min(calc((100vw - 2*var(--pad))/var(--emm)),calc((var(--tip) - max(32px,5vw))/var(--tall))))}
+  .head{--tip:calc(150vw*var(--ear) - var(--cut));--tall:1.49;font-size:max(22px,min(calc((100vw - 2*var(--pad))/var(--emm)),calc((var(--tip) - max(32px,5vw,calc(106px - 20vw)))/var(--tall))))}
   :lang(th) .head{--tall:.77}
   .open .head .ink{inset:calc(var(--tip) - 1.585em) 0 auto}
   :lang(th) .open .head .ink{inset:calc(var(--tip) - .885em) 0 auto}
