@@ -130,9 +130,9 @@ span.arm>.arm{position:absolute;transform:rotate(var(--turn));transition:transfo
 /* only a real pointer hovers: under a finger the dog would stay up in the air after the tap */
 @media (hover:hover){.body[aria-pressed=false]:hover{transform:translateY(-6px)}}
 /* who is who: the names hang over the heads at two heights, the chosen dog has his on the ground under him, where it covers nobody */
-.tag{padding:.4em .25em 0;background:linear-gradient(var(--field) 0 0) 0 0/100% 1.5em no-repeat;position:absolute;left:calc(var(--u)*var(--hx));bottom:calc(var(--u)*var(--he) + var(--base)*.5);translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:.44em;font:600 calc(var(--base)*0.889)/1 var(--display);white-space:nowrap;color:var(--deep)}
-.tag::after{content:"";width:.125em;height:calc(.875em + 1.69em*var(--lv));background:currentColor}
-.body[aria-pressed=true] .tag{left:calc(var(--u)*var(--w)*.5);bottom:calc(2px - var(--floor)*.5 - .5em);padding:0;background:var(--deep);color:#fff;font-size:min(calc(var(--floor)*.62),calc(var(--base)*1.5))}
+.tag{padding:.4em .25em 0;background:linear-gradient(var(--field) 0 0) 0 0/100% 1.5em no-repeat;position:absolute;left:calc(var(--u)*var(--hx));bottom:calc(var(--u)*var(--he) + var(--base)*.5);translate:calc(-50% + var(--dx,0)*1em) 0;display:flex;flex-direction:column;align-items:center;gap:.44em;font:600 calc(var(--base)*0.889)/1 var(--display);white-space:nowrap;color:var(--deep)}
+.tag::after{content:"";width:.125em;height:calc(.875em + 1.69em*var(--lv));background:currentColor;translate:calc(var(--dx,0)*-1em) 0}
+.body[aria-pressed=true] .tag{--dx:0;left:calc(var(--u)*var(--w)*.5);bottom:calc(2px - var(--floor)*.5 - .5em);padding:0;background:var(--deep);color:#fff;font-size:min(calc(var(--floor)*.62),calc(var(--base)*1.5))}
 .body[aria-pressed=true] .tag::after{display:none}
 .measure{position:absolute;z-index:5;left:0;bottom:calc(var(--u)*var(--mc,50));width:calc(var(--u)*var(--mx,100));border-top:3px dashed #fff;pointer-events:none}
 

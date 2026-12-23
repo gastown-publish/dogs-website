@@ -247,6 +247,9 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
 {
   const s = $('#line'), input = $('input', s), out = $('output', s), reach = $('.reach', s), bodies = $$('.body', s), figs = $$('.fig', s), row = $('.row', s), grip = $('.grip', s), at = [.1, .2, .26, .31, .4, .48, .56], rad = Math.PI / 180
   const rot = ([x, y], a) => [x * Math.cos(a * rad) - y * Math.sin(a * rad), x * Math.sin(a * rad) + y * Math.cos(a * rad)], less = (a, b) => [a[0] - b[0], a[1] - b[1]], bend = (t) => clamp(-t * .72, -34, 34)
+  // places for a name over its head, the best first: low and high in turn, a touch higher, beside its own line, the other height, above both. All in letter heights
+  const TOP = document.documentElement.lang === 'th' ? 1.35 : .85, places = (d) => [[d, 0], [d + .15, 0], [d + .3, 0], [d, -.4], [d, .4], [1 - d, 0], [1 - d, -.4], [1 - d, .4], [2, 0], [2, -.4], [2, .4]]
+  const hit = (a, b) => (a.l < b.r - .25 && a.r > b.l + .25 && a.low < b.low + TOP + .1 && a.low > b.low - 1.52) || (a.c > b.l + .05 && a.c < b.r - .05 && a.y < b.low + TOP && a.low > b.low + .32) || (b.c > a.l && b.c < a.r && b.y < a.low + 1.4 && b.low > a.low + .34)
   let now = 'charlie'; const total = +getComputedStyle(s).getPropertyValue('--total') + 92, unit = () => bodies[0].getBoundingClientRect().height / bodies[0].style.getPropertyValue('--h')
   // the point of the hand in centimetres: from the left of the figure, above the ground
   const point = (f, cm, t, c) => { const u = rot(less(f.w, f.p), t), v = rot(less(c, f.w), t + bend(t)); return [(f.p[0] + u[0] + v[0] - f.box[0]) / f.one * cm, (f.box[3] - f.p[1] - u[1] - v[1]) / f.one * cm] }
@@ -265,7 +268,12 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     // and always ends at the right margin, however far down the hand had to go
     const step = clamp((room - x - last) / rest.slice(0, -1).reduce((n, e) => n + wide(e), 0), .38, .8)
     for (const e of bodies) if (e.dataset.dog === now) { e.style.setProperty('--x', mine.toFixed(1)); e.style.setProperty('--s', (b.w * .9).toFixed(1)); e.setAttribute('aria-pressed', 'true') }
-    rest.forEach((e, i) => { const w = wide(e); e.style.setProperty('--x', x.toFixed(1)); e.style.setProperty('--s', (i === rest.length - 1 ? w : w * step).toFixed(1)); e.style.setProperty('--lv', i % 2); e.setAttribute('aria-pressed', 'false'); x += w * step })
+    rest.forEach((e, i) => { const w = wide(e); e.style.setProperty('--x', x.toFixed(1)); e.style.setProperty('--s', (i === rest.length - 1 ? w : w * step).toFixed(1)); e.setAttribute('aria-pressed', 'false'); x += w * step })
+    // no name touches the name or the line of another: each takes its first free place, and where there is none, the one before it moves
+    const U = unit(), set = []; let tries = 3000
+    const names = rest.map((e) => { const t = $('.tag', e), em = parseFloat(getComputedStyle(t).fontSize), v = (p) => +e.style.getPropertyValue(p) * U / em; return { c: v('--x') + v('--hx'), y: v('--he'), w: t.offsetWidth / em / 2 } })
+    const put = (i) => i === names.length || places(i % 2).some(([lv, dx]) => { const { c, y, w } = names[i], a = { c, y, l: c + dx - w, r: c + dx + w, low: y + 1.315 + 1.69 * lv, lv, dx }; set.length = i; return tries-- > 0 && !set.some((b) => hit(a, b)) && (set.push(a), put(i + 1)) })
+    const ok = put(0); rest.forEach((e, i) => { e.style.setProperty('--lv', ok ? set[i].lv : i % 2); e.style.setProperty('--dx', ok ? set[i].dx : 0) })
     s.style.setProperty('--mc', d.cm); s.style.setProperty('--mx', (mine + b.w * .42).toFixed(1))
     let i = at.findIndex((v) => d.cm / cm < v); if (i < 0) i = 7
     write(reach, [...say(D.say.reach, { n: d.name, c: String(d.cm), p: D.t.parts[i] }).split('|'), D.t.hand[down][d.she ? 1 : 0]])
@@ -277,7 +285,7 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
   for (const t of ['pointerup', 'pointercancel']) grip.addEventListener(t, () => (from = null))
   const walk = $('.walk', s)
   for (const b of bodies) b.addEventListener('click', () => { now = b.dataset.dog; show(); if (stack.matches) walk.scrollTo({ left: 0, behavior: quiet.matches ? 'auto' : 'smooth' }) })
-  show(true)
+  show(true); document.fonts.ready.then(() => show(true))
 }
 
 /* ---------- who fits my life ---------- */
