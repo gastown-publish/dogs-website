@@ -291,7 +291,9 @@ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.do
     s.dataset.dog = take; s.style.cssText = a.vars; s.classList.add('wait')
     await picture(calm(take)).catch(() => {}); if (n !== turnNo) return
     src[0].srcset = `${D.base}${take}-tall-a-720.webp`; src[1].srcset = `${D.base}${take}-tall-a.webp`; img.src = `${D.base}${take}-wide-a.webp`; img.alt = a.alt
-    await img.decode().catch(() => {}); if (n !== turnNo) return; s.classList.remove('wait'); setTimeout(() => smile(take, n), 420)
+    await img.decode().catch(() => {}); if (n !== turnNo) return
+    // a photograph that never comes leaves the soft picture standing
+    const sharp = () => { if (n === turnNo) { s.classList.remove('wait'); setTimeout(() => smile(take, n), 420) } }; here(img) ? sharp() : img.addEventListener('load', sharp, { once: true })
   })
   new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); setTimeout(() => { if (!turnNo) smile('moo-ping', 0) }, 700) } }, { threshold: .35 }).observe(s)
   phone.addEventListener('change', () => { if (s.classList.contains('glad-now')) { s.classList.remove('glad-now'); smile(s.dataset.dog, turnNo) } })
