@@ -399,3 +399,8 @@ details dt{font-weight:600}
   .not{margin-top:0;align-items:start}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Keep the mobile sheet docked even when the editor avoids page controls. */
+@media (max-width: 720px) {
+  #twb-panel { inset: auto 0 0 !important; width: auto !important; }
+}
