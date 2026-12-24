@@ -178,9 +178,9 @@ fieldset+fieldset{margin-top:.6em}
 .faces a:focus-visible{outline-offset:-8px;outline-color:#fff;outline-width:5px}
 footer{position:relative;z-index:1;background:var(--paper);padding:44px var(--pad) 60px}
 footer>p{max-width:42em}
-details{margin-top:20px;max-width:46em}
-summary{cursor:pointer;font-weight:600;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.2em}
-summary::-webkit-details-marker{display:none}
+footer details{margin-top:20px;max-width:46em}
+footer summary{cursor:pointer;font-weight:600;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.2em}
+footer summary::-webkit-details-marker{display:none}
 details dl{margin-top:12px}
 details dl div{margin-top:16px}
 details dt{font-weight:600}
