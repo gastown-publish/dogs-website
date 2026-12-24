@@ -18,11 +18,11 @@ br.m{display:none}
 .nb{display:inline-block}
 .again{display:none}
 
-header{position:absolute;z-index:5;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px var(--pad);color:#3a2112}
+body>header{position:absolute;z-index:5;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px var(--pad);color:#3a2112}
 nav{transition:opacity .2s}
 body:has(.open.glad-now) nav{opacity:0}
-header a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
-@media (hover:hover){header a:hover{text-decoration:underline}}
+body>header a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+@media (hover:hover){body>header a:hover{text-decoration:underline}}
 .mark{font:600 1.22em/1 var(--display)}
 nav{display:flex;gap:1.55em;margin-right:34px}
 /* the bare symbol of the appearance control: always in this corner, in the colour of the words beside it */
@@ -270,7 +270,7 @@ details dt{font-weight:600}
   .faces{grid-template-columns:repeat(3,1fr)}
 }
 @media (max-aspect-ratio:3/2) and (max-width:599px){
-  header{padding-top:10px}
+  body>header{padding-top:10px}
   button.twb-launcher{top:10px!important}
 }
 /* the same on a tablet or in half a screen: one dog and its words fill one window, the words stand in two columns */
@@ -376,7 +376,7 @@ details dt{font-weight:600}
 }
 /* a phone held sideways: a slimmer header row and a shorter sentence block leave the height to the headline */
 @media (min-aspect-ratio:3001/2000) and (max-height:480px){
-  header{padding-top:8px}
+  body>header{padding-top:8px}
   button.twb-launcher{top:8px!important}
   .open .ink{padding-top:calc(54px + 2.2svh)}
   .first p{font-size:max(17px,min(1.45em,2.2vw));margin-bottom:.8em}
