@@ -13,7 +13,7 @@ const write = (el, list) => el.replaceChildren(...list.flatMap((s) => [Object.as
    both pictures along that way, so the head really turns. A depth map lets the nose follow the pointer. The name is
    painted on the wall in the same light as the wall, behind the fur. */
 const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'
-const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B,M,T;uniform vec4 fit;uniform vec2 lim,par,hb;uniform float s,flip,wipe,lid;uniform vec4 E0,E1,gaze;uniform vec3 paint,mean;
+const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B,M,T;uniform vec4 fit;uniform vec2 lim,par,hb;uniform float s,flip,wipe,lid;uniform vec4 E0,E1,gaze;uniform vec3 paint,mean,hue;const vec3 L=vec3(.299,.587,.114);
 float tile(vec2 p,vec2 o){return texture2D(M,(clamp(p,hb,1.-hb)+o)*vec2(.5,.25)).r;}
 vec2 way(vec2 p,float r){return (vec2(tile(p,vec2(0.,r)),tile(p,vec2(1.,r)))*255.-127.5)/127.5*lim;}
 // an eye: the lids slide over it and meet a little below the middle, the iris moves inside the lids
@@ -35,22 +35,19 @@ void main(){
   float r=v.x+.012*sin(v.y*31.)+.007*sin(v.y*83.+2.),w=wipe*1.5;
   float ink=clamp(t.r*smoothstep(w-.012,w+.012,r)*step(.0001,1.-wipe)+t.g*smoothstep(w-.38,w-.40,r),0.,1.);
   if(ink>.003){
-    // Around every letter pixel: which colour has the fur here, which colour has the wall, and how much of each is in this
-    // pixel. The paint takes the place of the wall's share only, so single hairs stay in front of the letters.
-    vec3 W=mean*.2,F=vec3(0.);float n=.2,e=0.,in8=0.;
+    // The wall has a hue, the fur has another one. So the part of the wall's hue in a pixel says how much wall is in it, and the paint
+    // takes the place of that part only: single hairs stay in front of the letters, and between them stands the paint, not the bare wall.
+    vec3 W=mean*.2,h=mean-dot(mean,L);float n=.2,deep=1.;
     for(int i=0;i<8;i++){
       float a=float(i)*.785;vec2 o=vec2(cos(a),sin(a)*1.7)*(.007+.004*mod(float(i),2.));
-      float f=mix(tile(p+o,vec2(0.)),tile(q+o,vec2(1.,0.)),k);vec3 z=mix(texture2D(A,p+o).rgb,texture2D(B,q+o).rgb,k);
-      in8+=f*.125;F+=z*f*f;e+=f*f;f=1.-f;W+=z*f*f;n+=f*f;
+      float f=1.-mix(tile(p+o,vec2(0.)),tile(q+o,vec2(1.,0.)),k);W+=mix(texture2D(A,p+o).rgb,texture2D(B,q+o).rgb,k)*f*f;n+=f*f;
+      deep=min(deep,mix(tile(p+o*2.6,vec2(0.)),tile(q+o*2.6,vec2(1.,0.)),k));
     }
-    W/=n;vec3 f=F/max(e,.001)-W;
-    float fur=clamp(1.25*dot(c-W,f)/max(dot(f,f),.004)-.05,0.,1.)*smoothstep(.01,.09,in8);
-    fur=mix(fur,1.,smoothstep(.93,.995,in8));
-    // the light on the wall also falls on the paint
-    vec3 P=paint*clamp(1.+.55*(dot(W,vec3(.3,.59,.11))/dot(mean,vec3(.3,.59,.11))-1.),.86,1.07);
-    // where fur and wall have nearly the same colour the pixel cannot tell, and the outline of the picture decides
-    float m=mix(tile(p,vec2(0.)),tile(q,vec2(1.,0.)),k);
-    c=mix(c,mix(mix(P,c,smoothstep(.35,.8,m)),mix(P,c+(P-W)*(1.-fur),smoothstep(0.,.1,fur)),smoothstep(.1,.24,dot(f,f))),ink);
+    W/=n;
+    // hue.x: the fur as a rule, hue.y: the fur where it comes closest to the wall, hue.z: the bare wall. Well behind the outline there is no wall at all.
+    float fur=mix(hue.x,hue.y,mix(tile(p,vec2(0.)),tile(q,vec2(1.,0.)),k)),wall=clamp((dot(c-dot(c,L),h)/dot(h,h)-fur)/(hue.z-fur),0.,1.)*(1.-smoothstep(.6,.95,deep));
+    // the light on the wall also falls on the paint; where the wall is bare the paint covers its grain
+    vec3 P=paint*clamp(1.+.55*(dot(W,L)/dot(mean,L)-1.),.86,1.07);c=mix(c,mix(c+(P-W)*wall,P,smoothstep(.84,.97,wall)),ink);
   }
   gl_FragColor=vec4(c,1.);
 }`
@@ -72,7 +69,7 @@ class Wall {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o }
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); gl.useProgram(p)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0)
-    this.u = {}; for (const n of ['A', 'B', 'M', 'T', 'fit', 'lim', 'par', 'hb', 's', 'flip', 'wipe', 'lid', 'E0', 'E1', 'gaze', 'paint', 'mean']) this.u[n] = gl.getUniformLocation(p, n)
+    this.u = {}; for (const n of ['A', 'B', 'M', 'T', 'fit', 'lim', 'par', 'hb', 's', 'flip', 'wipe', 'lid', 'E0', 'E1', 'gaze', 'paint', 'mean', 'hue']) this.u[n] = gl.getUniformLocation(p, n)
     this.tex = ['A', 'B', 'M', 'T'].map((n, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(this.u[n], i); return t })
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
     this.ink = document.createElement('canvas'); this.dog = null; this.ready = false
@@ -126,7 +123,7 @@ class Wall {
     const { gl, u, f, dog } = this, fl = dog.flip && !phone.matches
     gl.uniform4fv(u.fit, this.fit); gl.uniform2f(u.lim, f.lim / f.w, f.lim / f.h); gl.uniform2fv(u.hb, this.hb); gl.uniform1f(u.s, dog.s); gl.uniform1f(u.flip, fl ? 1 : 0); gl.uniform1f(u.wipe, dog.open ? dog.wipe : 1)
     const calm = clamp(1 - dog.s * 1.6, 0, 1), g = dog.g; gl.uniform1f(u.lid, dog.lid * calm); gl.uniform4fv(u.E0, f.eyes[0]); gl.uniform4fv(u.E1, f.eyes[1]); gl.uniform4f(u.gaze, g[0] * .36 * calm, g[1] * .27 * calm, g[2] * .36 * calm, g[3] * .27 * calm)
-    gl.uniform2f(u.par, dog.x * .017 * (fl ? -1 : 1), dog.y * .016 * (f.w / f.h)); gl.uniform3fv(u.paint, dog.paint); gl.uniform3fv(u.mean, rgb(f.wall)); gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.uniform2f(u.par, dog.x * .017 * (fl ? -1 : 1), dog.y * .016 * (f.w / f.h)); gl.uniform3fv(u.paint, dog.paint); gl.uniform3fv(u.mean, rgb(f.wall)); gl.uniform3fv(u.hue, f.hue); gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }
 
